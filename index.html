@@ -159,6 +159,46 @@ body.wide .wrap{max-width:1180px}
 .cchip.a{background:rgba(34,197,94,.14);color:var(--accent-tx)}
 .cchip.b{background:rgba(59,130,246,.15);color:#60a5fa}
 body.light .cchip.b{color:#1d4ed8}
+/* v1.28.0 — P16 · Análise reorganizada. Painel do cut em duas colunas (cartão Gordura da P13 à
+   esquerda, regras à direita); no celular o painel perde a moldura e só o cartão Gordura fica. */
+.cut .cut-cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start;margin-top:10px}
+.gcard{background:var(--surface2);border-radius:12px;padding:14px}
+@media (min-width:900px) and (max-width:1179px){.cut .cut-cols{grid-template-columns:minmax(0,1fr)}}   /* com o menu lateral, abaixo de ~1180 as regras não cabem ao lado */
+.gcard .gv{font-size:22px;font-weight:750;margin:6px 0 2px}
+.gcard.gsolo{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+@media (max-width:899px){.cut{background:none;border:none;padding:0}.cut .cut-cols{display:block;margin:0}
+  .gcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}}
+.p16c{display:flex;flex-direction:column}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;margin:2px 0 8px;color:var(--text)}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.lg i{display:inline-block;flex:0 0 auto}
+.lg .aus{color:var(--muted)}
+@media (max-width:899px){.p16c .lg{order:2;margin:8px 0 0}.p16c .nt{order:3}}
+.ctip{position:fixed;z-index:120;display:none;max-width:300px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 11px;font-size:12px;line-height:1.35;box-shadow:0 6px 22px rgba(0,0,0,.35);pointer-events:none}
+.ctip .ct1{font-weight:650;font-size:13px}
+.ctip .ct2{color:var(--muted)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+canvas:focus-visible,.adg td[tabindex]:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.adg table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.adg th{font-weight:400;font-size:12px;color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden}
+.adg th.rl,.adg td.rl{text-align:left;font-size:13px;font-weight:650;color:var(--text);width:190px;white-space:normal}
+.adg td.c{height:36px;border-radius:7px;text-align:center;font-size:13px;font-weight:650;background:var(--surface2);color:var(--muted);white-space:nowrap;overflow:hidden}
+.adg td.ok{background:rgba(34,197,94,.16);color:var(--accent-tx)}
+.adg td.no{background:rgba(239,68,68,.16);color:var(--danger-tx)}
+.adg td.cur,.adg td.nl{background:transparent;border:1px dashed var(--border)}
+.adg td.aus{background:transparent;border:1px dashed var(--border);color:var(--muted);font-weight:400;font-size:12px;text-align:left;padding:8px 10px;white-space:normal}
+.adg .ctag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:7px;background:rgba(59,130,246,.18);color:#60a5fa}
+body.light .adg .ctag{color:#1d4ed8}
+@media (max-width:899px){.adg td.c{height:44px}.adg th.rl,.adg td.rl{width:76px;font-size:12px}}
+.p16-forca{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:899px){.p16-forca{grid-template-columns:minmax(0,1fr)}}
+.crow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:14px}
+.crow .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .cv{white-space:nowrap;flex:0 0 auto}
+.grp{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px}
+.grp .gs{color:var(--muted);font-size:12px;margin-top:2px}
+.grp .ga{color:var(--muted);font-size:13px;flex:0 0 auto}
+.grp-corpo{margin:0 0 16px}
 /* v1.14.0 — Histórico em painel no desktop. NÃO reusa .dashgrid de propósito: o auto-fit
    minmax(360px,1fr) daria três colunas iguais de ~360px em 1180px, com o gráfico do tamanho
    da lista e um buraco na terceira. Aqui a proporção é decisão, não resultado do auto-fit.
@@ -854,7 +894,7 @@ try{window.matchMedia("(min-width: 900px)").addEventListener("change",()=>{if(ta
 /* P5.12 — sair da tela de confirmação pela tabbar deixava `pendingSave` pendurado até o
    reload. Não corrompe nada (o treino já está gravado e conferido), mas é estado morto:
    quem não vai pra "save" não tem confirmação pendente. */
-function go(t){if(t!=="save")pendingSave=null;if(t!=="cfg")cfgAberta=null;tab=t;bkState={phase:"idle"};addExOpen=false;trPainel=null;comentAberto=null;rascunhoOk=null;render();window.scrollTo(0,0);}  // relatório de export é do toque, não do dia
+function go(t){if(t!=="save")pendingSave=null;if(t!=="cfg")cfgAberta=null;analAbertos={};tab=t;bkState={phase:"idle"};addExOpen=false;trPainel=null;comentAberto=null;rascunhoOk=null;render();window.scrollTo(0,0);}  // relatório de export é do toque, não do dia
 /* P4.7: ligado só na retomada de sessão (reload e "Continuar treino →"), consumido pela
    renderLog. Nunca a cada série — a lista não pode se mexer no meio do toque. */
 let wantScrollActive=false;
@@ -2737,7 +2777,7 @@ function restLabels(){const L=[];for(let i=0;i<REST_BINS;i++)L.push((i*REST_BIN)
   L.push((REST_BINS*REST_BIN)+"+");return L;}
 const K_HEALTH="gymlog_health_v1";
 let charts=[], analProgEx=null;
-function destroyCharts(){charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];}
+function destroyCharts(){charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];tipEsconde();}
 function ensureChart(cb){if(window.Chart)return cb();
   const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
   s.onload=cb;s.onerror=()=>toast("Sem internet p/ carregar gráficos");document.head.appendChild(s);}
@@ -2782,7 +2822,6 @@ function nf(x,d){return x==null?"—":Number(x).toLocaleString("pt-BR",{minimumF
 /* faixa "4×8-10", "3×8-10 cada", "3×15 drop" → mínimo de reps (8, 8, 15); sem faixa → null */
 function listaE(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" e "+a[a.length-1];}
 function minFaixa(sr){const m=String(sr||"").match(/×\s*(\d+)/);return m?+m[1]:null;}
-let cutPlot=null;              // dados do gráfico do painel, montados junto com o cartão
 function cutCfg(){const c=cfg&&cfg.cut;if(c==null)return null;
   if(typeof c!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(c.inicio||""))return {invalido:true};
   const num=(v,d)=>(typeof v==="number"&&isFinite(v))?v:d;
@@ -2790,11 +2829,22 @@ function cutCfg(){const c=cfg&&cfg.cut;if(c==null)return null;
     ritmo:num(c.ritmoKgSemana,null),pesagens:num(c.pesagensSemana,null),semParada:num(c.semanasParada,null),
     parada:num(c.paradaKg,null),plano:typeof c.plano==="string"?c.plano:null,
     marcos:Array.isArray(c.marcos)?c.marcos.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.d||"")).map(x=>({d:x.d,t:String(x.t||"")})):[]};}
-function cardCut(H,sessFail){
-  cutPlot=null;
+/* a base do tracejado/da faixa: a semana de início, se já tem 2+ pesagens; senão a última semana
+   antes dela com 2+ (o cálculo é do dado — o arquivo não carrega peso nenhum). v1.28.0: função
+   própria, porque o painel e o gráfico (a) da P16 têm que usar a MESMA base. */
+function cutBase(C,bm){if(!C||C.invalido||!bm)return null;const W=porSemana(bm),wIni=segundaDe(C.inicio);
+  if(W[wIni]&&W[wIni].n>=2)return {w:wIni,v:W[wIni].media,ini:true};
+  const ant=Object.keys(W).filter(w=>w<wIni&&W[w].n>=2).sort().pop();return ant?{w:ant,v:W[ant].media,ini:false}:null;}
+/* "semana 3 de 5" / "começa 05/10" / "encerrado em …" — o painel e o cabeçalho da aba (P16) */
+function cutSemana(C){const hoje=today(),s0=segundaDe(hoje),wIni=segundaDe(C.inicio);
+  if(hoje<C.inicio)return "começa "+dm(C.inicio);
+  if(C.fim&&hoje>C.fim)return "encerrado em "+dm(C.fim);
+  const k=Math.floor((new Date(s0)-new Date(wIni))/864e5/7)+1;
+  const tot=C.fim?Math.floor((new Date(segundaDe(C.fim))-new Date(wIni))/864e5/7)+1:null;return "semana "+k+(tot?" de "+tot:"");}
+function cardCut(H,sessFail,gord){
   const C=cutCfg();if(!C)return null;
   const c=el("div","card cut");c.style.margin="0 0 14px";c.dataset.cut="1";
-  if(C.invalido){c.innerHTML="<h3 style='margin:0 0 4px'>Painel do cut</h3><div style='color:var(--warn-tx);font-weight:650'>O cfg.cut deste navegador não tem um início válido (AAAA-MM-DD) — o painel não consegue ler as regras.</div><div class='muted' style='font-size:12px'>Ele vem do arquivo do ciclo; nada foi alterado.</div>";return c;}
+  if(C.invalido){c.dataset.cutInvalido="1";c.innerHTML="<div class='so-desk'><h3 style='margin:0 0 4px'>Painel do cut</h3><div style='color:var(--warn-tx);font-weight:650'>O cfg.cut deste navegador não tem um início válido (AAAA-MM-DD) — o painel não consegue ler as regras.</div><div class='muted' style='font-size:12px'>Ele vem do arquivo do ciclo; nada foi alterado.</div></div>";return c;}
   const hoje=today(),s0=segundaDe(hoje),wIni=segundaDe(C.inicio);
   const bm=H&&H.daily&&H.daily.BodyMass_kg||null,ae=H&&H.daily&&H.daily.ActiveEnergy_kcal||null;
   const fimEx=H?fimExport(H):null,pesoAte=bm?(latestVal(bm)||{}).d:null;
@@ -2804,26 +2854,19 @@ function cardCut(H,sessFail){
   const ausente=k=>"A chave <b>"+k+"</b> não veio neste <code>apple_health.json</code>.";
   // cabeçalho
   const ciclo=esc(cfg.ciclo||"ciclo");
-  let semTxt;
-  if(hoje<C.inicio)semTxt="começa "+dm(C.inicio);
-  else if(C.fim&&hoje>C.fim)semTxt="encerrado em "+dm(C.fim);
-  else{const k=Math.floor((new Date(s0)-new Date(wIni))/864e5/7)+1;
-    const tot=C.fim?Math.floor((new Date(segundaDe(C.fim))-new Date(wIni))/864e5/7)+1:null;semTxt="semana "+k+(tot?" de "+tot:"");}
+  const semTxt=cutSemana(C);
   const ultTreino=sessions.map(s=>s&&s.date).filter(Boolean).sort().pop();
   const fontes=[C.plano?"regras do plano "+esc(C.plano):"regras do cfg.cut"].concat(C.marcos.map(m=>esc(m.t)+" "+dm(m.d)),
     [H?"Apple Health até "+dm(fimEx)+(pesoAte?" (peso até "+dm(pesoAte)+")":""):"Apple Health não carregado",
      sessFail?"treinos não lidos":(ultTreino?"treinos até "+dm(ultTreino):"sem treinos")]);
   let h="<div class='row' style='gap:10px;align-items:center'><h3 style='margin:0'>"+ciclo+" · cut — o que o plano manda olhar</h3>"+chip("b",semTxt)+"</div>"+
     "<div class='muted' style='font-size:12px;margin:6px 0 4px'>"+fontes.join(" · ")+"</div>";
+  const cab=h;h="";
   // semanas
   const W=bm?porSemana(bm):{};
   const semanasCut=[];if(hoje>=C.inicio){for(let w=wIni;w<=s0&&(!C.fim||w<=C.fim);w=maisDias(w,7))semanasCut.push(w);}
   const completas=semanasCut.filter(w=>w<s0);
-  /* a base do tracejado: a semana de início, se já tem 2+ pesagens; senão a última semana antes
-     dela com 2+ (o cálculo é do dado — o arquivo não carrega peso nenhum) */
-  let base=null;
-  if(bm){if(W[wIni]&&W[wIni].n>=2)base={w:wIni,v:W[wIni].media,ini:true};
-    else{const ant=Object.keys(W).filter(w=>w<wIni&&W[w].n>=2).sort().pop();if(ant)base={w:ant,v:W[ant].media,ini:false};}}
+  const base=cutBase(C,bm);
   const PAR=C.parada!=null?nf(C.parada,1)+" kg":"&lt;A DEFINIR&gt;";
   const ritmoTxt=C.ritmo!=null?"~"+nf(Math.abs(C.ritmo),1)+" kg/semana":null;
   const ultMarco=C.marcos.length?C.marcos[C.marcos.length-1]:null;
@@ -2918,54 +2961,426 @@ function cardCut(H,sessFail){
       txt+=A[s0]?"Semana de "+dm(s0)+": "+A[s0].n+(A[s0].n===1?" dia lido":" dias lidos")+" ("+nf(A[s0].media)+").":"Semana de "+dm(s0)+": nenhum dia lido (export até "+dm(fimEx)+").";
       ch=chip("a",nf(v)+" kcal/dia na semana de "+dm(wl));}
     h+=linha("Calorias ativas",ch,txt,regraA,"calorias");}
-  c.innerHTML=h;
-  // gráfico: média semanal × plano
-  if(H&&bm){
-    const ini=maisDias(wIni,-7*8),fimW=alvoW&&alvoW>s0?alvoW:maisDias(s0>wIni?s0:wIni,7);
-    const labels=[];for(let w=ini;w<=fimW;w=maisDias(w,7))labels.push(w);
-    const pts=labels.map(w=>W[w]?{v:W[w].media,n:W[w].n}:null);
-    const plano=(base&&C.ritmo!=null)?labels.map(esperado):null;
-    const g=el("div");g.style.marginTop="12px";
-    g.innerHTML="<div style='font-weight:650;font-size:14px'>Média semanal do peso (kg) — o número que a regra usa</div>"+
-      "<div class='muted' style='font-size:12px;margin:2px 0 8px'>ponto cheio = 2+ pesagens na semana · vazado = 1 (não decide) · número sob o ponto = pesagens"+
-      (plano?" · tracejado = ritmo esperado do plano a partir de "+nf(base.v,1)+" kg (média da semana de "+dm(base.w)+(base.ini?", a do início do cut":", a última antes do cut com 2+ pesagens")+")":" · sem tracejado: "+(C.ritmo==null?"o cfg.cut não tem ritmoKgSemana":"nenhuma semana com 2+ pesagens para servir de base"))+"</div>";
-    if(pts.some(Boolean)){const wr=el("div");wr.style.cssText="position:relative;height:240px";const cv=el("canvas");cv.id="cCut";wr.appendChild(cv);g.appendChild(wr);
-      cutPlot={labels:labels,pts:pts,plano:plano,marcos:[{d:C.inicio,t:"cut "+dm(C.inicio)}].concat(C.marcos.map(m=>({d:m.d,t:m.t+" "+dm(m.d)}))),ritmo:C.ritmo};}
-    else g.appendChild(el("div","empty","<div>Nenhuma pesagem entre "+dm(ini)+" e "+dm(fimW)+" — sem ponto para desenhar.</div>"));
-    const semP=semanasCut.filter(w=>!W[w]);
-    if(semP.length){const n=el("div","muted");n.style.cssText="font-size:12px;margin-top:4px";n.textContent="sem pesagem: "+semP.map(w=>"semana "+(Math.round((new Date(w)-new Date(wIni))/864e5/7)+1)+" ("+dm(w)+")").join(" · ");g.appendChild(n);}
-    c.appendChild(g);}
+  /* v1.28.0 — P16 (pergunta 1): o gráfico da média semanal saiu daqui e virou o (a), logo
+     abaixo — um gráfico de peso só na página. O cartão Gordura (P13) entra à esquerda. */
+  c.innerHTML="<div class='so-desk'>"+cab+"</div><div class='cut-cols'><div data-gslot='1'></div><div class='so-desk'>"+h+"</div></div>";
+  if(gord)c.querySelector("[data-gslot]").appendChild(gord);
   return c;
 }
-function buildCutChart(){
-  if(!window.Chart||!cutPlot||!document.getElementById("cCut"))return;
-  const P=cutPlot,cs=getComputedStyle(document.body);
-  const TX=cs.getPropertyValue("--text").trim()||"#e6edf3",SF=cs.getPropertyValue("--surface").trim()||"#141b24",
-        MU=cs.getPropertyValue("--muted").trim()||"#8b97a6",GR=cs.getPropertyValue("--accent-tx").trim()||"#22c55e",BL="#3b82f6";
-  const idx=d=>{const w=segundaDe(d);return P.labels.indexOf(w);};
-  const marcas={id:"cutMarcas",afterDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x,y}}=ch;ctx.save();ctx.font="11px -apple-system,sans-serif";
-    P.marcos.forEach((m,i)=>{const k=idx(m.d);if(k<0)return;const X=x.getPixelForValue(k);ctx.strokeStyle=i===0?BL:MU;ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.moveTo(X,a.top);ctx.lineTo(X,a.bottom);ctx.stroke();ctx.fillStyle=i===0?BL:MU;const tw=ctx.measureText(m.t).width;ctx.fillText(m.t,X+4+tw>a.right?X-4-tw:X+4,a.top+10);});
-    const meta=ch.getDatasetMeta(0);ctx.fillStyle=MU;ctx.textAlign="center";
-    P.pts.forEach((p,i)=>{if(!p||!meta.data[i])return;ctx.fillText(String(p.n),meta.data[i].x,meta.data[i].y+18);});
-    ctx.restore();}};
-  const cv=document.getElementById("cCut");
-  charts.push(new Chart(cv.getContext("2d"),{type:"line",data:{labels:P.labels,datasets:[
-    {label:"Média semanal (kg)",data:P.pts.map(p=>p?Math.round(p.v*100)/100:null),borderColor:TX,borderWidth:2,tension:0,spanGaps:true,
-     pointRadius:5,pointBorderWidth:2,pointBorderColor:TX,pointBackgroundColor:P.pts.map(p=>p&&p.n>=2?TX:SF),pesagens:P.pts.map(p=>p?p.n:0)},
-    ...(P.plano?[{label:"plano: "+(P.ritmo>0?"+":"−")+nf(Math.abs(P.ritmo),1)+" kg/sem",data:P.plano.map(v=>v==null?null:Math.round(v*100)/100),borderColor:GR,borderDash:[6,5],borderWidth:2,pointRadius:0,spanGaps:false}]:[])
-  ]},options:{maintainAspectRatio:false,layout:{padding:{top:14,right:8}},interaction:{mode:"index",intersect:false},
-    plugins:{tooltip:{callbacks:{label:it=>it.datasetIndex===0?"média "+nf(it.parsed.y,1)+" kg · "+P.pts[it.dataIndex].n+" pesagem(ns)":it.dataset.label+": "+nf(it.parsed.y,1)+" kg"}}},
-    scales:{x:{ticks:{color:MU,callback:function(v){return dm(this.getLabelForValue(v));}}},y:{ticks:{color:MU},title:{display:true,text:"kg",color:MU}}}},
-    plugins:[marcas]}));
+/* ===== v1.28.0 — P16 · Análise reorganizada (absorve a P13) =====
+   Spec: "Spec — Análise reorganizada (P16, 2026-10-22)"; Figma 87:2 (mocks 88:2 e 91:2, regras
+   91:106, legenda e tooltip 100:77, quadro R 93:2 — as 15 perguntas valeram a recomendação).
+   Ordem: painel do cut (com o cartão Gordura da P13) → 4 KPIs do corpo → 1 · Resultado (a peso,
+   b massas) → 2 · Aderência (c) → 3 · Força no cut (Carga + Progressão) → Mostrar tudo (fechado).
+   Nada novo no backup. Nenhum número de peso, gordura ou meta neste arquivo: tudo vem do
+   apple_health.json, das sessões e do cfg (cut, weekGoal). */
+let analAbertos={};            // grupos de "Mostrar tudo" abertos: só memória, go() zera (pergunta 12)
+let p16Plots={};               // dados dos gráficos (a) e (b), montados junto com os cartões
+const MINLEIT_MES=4;           // mês com menos leituras que isto não decide (pergunta 5)
+function sgn(x,un){if(x==null||!isFinite(x))return "—";const d=Math.abs(x)<0.995?2:1;
+  return (x>0?"+":x<0?"−":"±")+nf(Math.abs(x),d)+(un||"");}
+function kgTx(x){return Number(x).toLocaleString("pt-BR",{maximumFractionDigits:2});}
+/* pesagens dos 7 dias que terminam em `end` (inclusive) */
+function media7(m,end){const ini=maisDias(end,-6);const ks=Object.keys(m||{}).filter(k=>k>=ini&&k<=end).sort();
+  return {ini:ini,end:end,ks:ks,n:ks.length,media:ks.length?ks.reduce((s,k)=>s+m[k],0)/ks.length:null};}
+function faixaTxt(a,b){const A=ddmm(a),B=ddmm(b);return A.slice(3)===B.slice(3)?A.slice(0,2)+" a "+B:A+" a "+B;}
+function listaDias(ks){if(!ks.length)return "";const mes=ddmm(ks[0]).slice(3);
+  return ks.every(k=>ddmm(k).slice(3)===mes)?listaE(ks.map(k=>ddmm(k).slice(0,2)))+"/"+mes:listaE(ks.map(ddmm));}
+function sem3(ds){return diaSem(ds).slice(0,3);}
+/* P13: Δ28 = média de 28 d de hoje − a que terminava 28 dias antes; Δ56 = idem, 56 dias antes.
+   (A P13 escreveu "inclinação" para o Δ56; os números do desenho — +1,0 kg — são a diferença
+   de médias, e é isso que o app calcula.) */
+function deltaJanelas(m){const t=janelaTend(m);if(!t)return null;
+  const a=janelaTend(m,maisDias(t.end,-28)),b=janelaTend(m,maisDias(t.end,-56));
+  return {t:t,d28:a?t.media-a.media:null,d56:b?t.media-b.media:null};}
+/* ruído = 2 × erro da média das leituras da janela, calculado do próprio dado */
+function ruidoJanela(m,t){const v=Object.keys(m).filter(k=>k>=t.ini&&k<=t.end).map(k=>m[k]);if(v.length<2)return null;
+  const mu=v.reduce((a,b)=>a+b,0)/v.length,sd=Math.sqrt(v.reduce((a,x)=>a+(x-mu)*(x-mu),0)/(v.length-1));
+  return 2*sd/Math.sqrt(v.length);}
+function chipP(cls,t,attr){return "<span class='cchip"+(cls?" "+cls:"")+"'"+(attr||"")+">"+t+"</span>";}
+
+/* --- cartão Gordura (P13): a direção em palavras, e a palavra pode ser "não sei ainda" --- */
+function cardGordura(H){
+  const g=el("div","gcard");g.dataset.gord="1";
+  const tit="<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><div style='font-weight:650'>Gordura · média de 28 dias</div>";
+  const ch=(cls,t)=>chipP(cls,t," data-gchip='1'");
+  if(!H){g.innerHTML=tit+ch("","SEM APPLE HEALTH")+"</div><div class='muted' style='margin-top:6px'>Carregue o <b>apple_health.json</b> (botão no topo ou Ajustes) para ver a gordura.</div>";return g;}
+  const bm=H.daily.BodyMass_kg,bfR=H.daily.BodyFatPercentage;
+  if(!bm||!bfR){g.innerHTML=tit+ch("","SEM DADO")+"</div><div class='muted' style='margin-top:6px'>A chave <b>"+(bm?"BodyFatPercentage":"BodyMass_kg")+"</b> não veio neste <code>apple_health.json</code> — sem ela não há massa gorda.</div>";return g;}
+  const bf=bfPct(bfR),mg=massaGorda(bm,bf),D=deltaJanelas(mg);
+  if(!D){g.innerHTML=tit+ch("","SEM LEITURA")+"</div><div class='muted' style='margin-top:6px'>Nenhum dia com peso e % de gordura juntos neste export.</div>";return g;}
+  const t=D.t,pct=janelaTend(bf,t.end),rz=ruidoJanela(mg,t);
+  const ks=Object.keys(mg).filter(k=>k>=t.ini&&k<=t.end).sort();
+  let c,frase;
+  if(t.n<8){c=ch("","POUCAS LEITURAS");frase="Poucas leituras ("+t.n+"): não decide.";}
+  else if(D.d56==null){c=ch("","PARADO · SÓ 28 DIAS");frase="Ainda não há 56 dias de leitura: uma janela só não decide a direção.";}
+  else if(D.d28*D.d56<0){c=ch("w","DIREÇÃO INDEFINIDA");frase="As duas janelas discordam: ainda não dá para dizer se está caindo.";}
+  else if(rz!=null&&Math.abs(D.d28)>rz){c=D.d28<0?ch("a","CAINDO"):ch("w","SUBINDO");frase="As duas janelas concordam e a de 28 dias passa do ruído (±"+nf(rz,2)+" kg).";}
+  else{c=ch("","PARADO · DENTRO DO RUÍDO");frase="A variação de 28 dias fica dentro do ruído"+(rz!=null?" (±"+nf(rz,2)+" kg)":"")+".";}
+  const velha=Math.round((new Date(today())-new Date(t.end))/864e5)>10;
+  g.innerHTML=tit+c+"</div>"+
+    "<div class='gv'"+(t.n<8?" style='color:var(--muted)'":"")+">"+nf(t.media,1)+" kg de massa gorda</div>"+
+    "<div class='muted'>"+(pct?nf(pct.media,1)+" % · ":"")+t.n+(t.n===1?" leitura":" leituras")+" de "+faixaTxt(ks[0],t.end)+"</div>"+
+    "<div style='font-size:13px;margin-top:6px' data-gdelta='1'>28 d: "+sgn(D.d28," kg")+" · 56 d: "+(D.d56==null?"sem dado":sgn(D.d56," kg"))+". "+frase+"</div>"+
+    (velha?"<div style='font-size:12px;margin-top:4px;color:var(--warn-tx)'>última leitura em "+ddmm(t.end)+" — a média termina lá</div>":"")+
+    "<div class='muted' style='font-size:11px;margin-top:6px'>massa gorda = peso × % do mesmo dia · ruído = 2 × o erro da média das leituras</div>";
+  return g;
 }
+
+/* --- 4 KPIs do corpo: médias com quantas leituras e até quando; sem seta, sem meta --- */
+function kpisCorpo(H){
+  const kpi=(l,v,s,k)=>"<div class='card' style='margin:0;padding:13px'"+(k?" data-kpi='"+k+"'":"")+"><div class='muted' style='font-size:10px;text-transform:uppercase;letter-spacing:.5px'>"+l+"</div><div style='font-size:21px;font-weight:750;margin-top:2px'>"+v+"</div>"+(s?"<div class='muted' style='font-size:12px;margin-top:1px'>"+s+"</div>":"")+"</div>";
+  if(!H){const s="carregue o <b>apple_health.json</b>";return kpi("Peso · média 7 d","—",s,"peso")+kpi("Gordura · média 28 d","—",s,"gordura")+kpi("Massa gorda · média 28 d","—",s,"mg")+kpi("Massa magra · média 28 d","—",s,"mm");}
+  const bm=H.daily.BodyMass_kg,bf=H.daily.BodyFatPercentage?bfPct(H.daily.BodyFatPercentage):null,lm=H.daily.LeanBodyMass_kg;
+  let h;
+  if(!bm)h=kpi("Peso · média 7 d","—","<b>BodyMass_kg</b> não veio neste export","peso");
+  else{const ult=Object.keys(bm).filter(k=>k<=today()).sort().pop()||Object.keys(bm).sort().pop();
+    const r=media7(bm,ult),t=janelaTend(bm);
+    h=r.n>=2?kpi("Peso · média 7 d",nf(r.media,1)+" kg",r.n+" pesagens de "+faixaTxt(r.ks[0],ult)+(t?" · média 28 d: "+nf(t.media,1)+" ("+t.n+")":""),"peso")
+      :kpi("Peso · média 7 d","—","sem média de 7 d: só 1 pesagem de "+faixaTxt(r.ini,ult)+" (precisa de 2) · última "+nf(bm[ult],1)+" kg em "+ddmm(ult),"peso");}
+  const kD=(rot,m,un,unD,chave,k)=>{const D=m?deltaJanelas(m):null;
+    if(!D)return kpi(rot,"—","<b>"+chave+"</b> "+(m?"sem leitura":"não veio")+" neste export",k);
+    return kpi(rot,nf(D.t.media,1)+un,"28 d: "+sgn(D.d28,unD)+" · 56 d: "+(D.d56==null?"sem dado":sgn(D.d56,unD))+" · "+D.t.n+(D.t.n===1?" leitura":" leituras")+
+      "<div data-tend='"+chave+"'>até "+ddmm(D.t.end)+"</div>",k);};
+  h+=kD("Gordura · média 28 d",bf," %"," pt","BodyFatPercentage","gordura");
+  h+=kD("Massa gorda · média 28 d",(bm&&bf)?massaGorda(bm,bf):null," kg"," kg",bm?"BodyFatPercentage":"BodyMass_kg","mg");
+  h+=kD("Massa magra · média 28 d",lm||null," kg"," kg","LeanBodyMass_kg","mm");
+  return h;
+}
+
+/* --- legenda HTML (P16: sempre visível, na cor e forma do traço, só leitura) --- */
+function lgItem(marca,txt){return "<span><i style='"+marca+"'></i>"+txt+"</span>";}
+const LG_PONTO=c=>"width:8px;height:8px;border-radius:50%;background:"+c;
+const LG_VAZIO=c=>"width:8px;height:8px;border-radius:50%;border:2px solid "+c+";box-sizing:border-box";
+const LG_LINHA=c=>"width:16px;height:2px;background:"+c;
+const LG_VERT=c=>"width:2px;height:12px;background:"+c;
+const LG_CAIXA=(bg,bd,dash)=>"width:14px;height:10px;background:"+bg+";border:1.5px "+(dash?"dashed":"solid")+" "+bd+";box-sizing:border-box";
+const COR_GORDA="#f59e0b",COR_MAGRA="#3b82f6",COR_DESC="#22c55e";
+
+/* --- (a) Peso — cada pesagem, a média de 7 dias e o ritmo do plano --- */
+function cardPeso(H,C){
+  const c=el("div","card p16c");c.style.margin="0";c.classList.add("full");c.dataset.p16="a";
+  const cab=(chip,cel)=>"<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><h3 style='margin:0'><span class='so-desk'>(a) Peso — cada pesagem, a média de 7 dias e o ritmo do plano</span><span class='so-cel'>Peso"+(cel||"")+"</span></h3>"+(chip||"")+"</div>";
+  const vazio=t=>"<div class='empty' style='padding:24px 12px'><div class='ic'>📭</div><div>"+t+"</div></div>";
+  if(!H){c.innerHTML=cab()+vazio("Carregue o <b>apple_health.json</b> para ver o peso (botão no topo da página).");return c;}
+  const bm=H.daily.BodyMass_kg;
+  if(!bm){c.innerHTML=cab()+vazio("A chave <b>BodyMass_kg</b> não veio neste <code>apple_health.json</code>.<br>Gere um export novo e recarregue pra ver este gráfico.");return c;}
+  const hoje=today(),s0=segundaDe(hoje);
+  const wIni=C?segundaDe(C.inicio):null;
+  /* janela fixa: 8 semanas antes do cut até a R9 (o último marco, ou o fim); sem cut, 90 dias */
+  let ini,fim;
+  if(C){ini=maisDias(wIni,-56);const alvo=C.marcos.length?C.marcos[C.marcos.length-1].d:C.fim;fim=alvo&&alvo>hoje?alvo:hoje;}
+  else{ini=maisDias(hoje,-89);fim=hoje;}
+  const labels=[];for(let d=ini;d<=fim;d=maisDias(d,1))labels.push(d);
+  const ultP=Object.keys(bm).filter(k=>k<=hoje).sort().pop()||null;
+  const base=cutBase(C,bm),ritmo=C?C.ritmo:null,faixa=!!(C&&ritmo!=null&&base);
+  const semFaixa=!C?"o ciclo não tem cfg.cut (ritmo do plano)":(ritmo==null?"o cfg.cut não tem ritmoKgSemana":(!base?"nenhuma semana com 2+ pesagens para servir de base":null));
+  const espDia=d=>base.v+ritmo*(Math.round((new Date(d)-new Date(wIni))/864e5)/7);
+  const estado=(d,v)=>{if(!faixa||d<wIni||v==null)return null;const top=base.v,bot=espDia(d);
+    if(v>Math.max(top,bot)+1e-9)return "acima";if(v<=Math.min(top,bot)+1e-9)return "ritmo";return "na";};
+  const ESTTX={acima:"acima da faixa",na:"na faixa (caindo, mais devagar que o plano)",ritmo:"no ritmo do plano ou mais rápido"};
+  const rH=ultP?media7(bm,ultP):null;
+  let chip,cel="";
+  if(!rH||rH.n<2)chip=chipP("","SEM MÉDIA DE 7 D"," data-pchip='1'");
+  else{cel=" · média 7 d "+nf(rH.media,1)+" kg";const e=estado(ultP,rH.media);
+    chip=e==="acima"?chipP("w","ACIMA DA FAIXA"," data-pchip='1'"):e==="na"?chipP("b","NA FAIXA"," data-pchip='1'"):e==="ritmo"?chipP("a","NO RITMO DO PLANO"," data-pchip='1'"):chipP("","SEM FAIXA"," data-pchip='1'");}
+  const temPonto=labels.some(d=>bm[d]!=null);
+  const pts=labels.map(d=>bm[d]!=null?bm[d]:null);
+  const m7=labels.map(d=>{if(!ultP||d>ultP)return null;const r=media7(bm,d);return r.n>=2?r.media:null;});
+  const top=labels.map(d=>faixa&&d>=wIni?base.v:null),bot=labels.map(d=>faixa&&d>=wIni?espDia(d):null);
+  // lacunas da linha entre a primeira e a última pesagem da janela
+  const iP=pts.findIndex(v=>v!=null),fP=pts.length-1-pts.slice().reverse().findIndex(v=>v!=null);
+  const lac=[];if(iP>=0){let k=-1;for(let i=iP;i<=fP;i++){if(m7[i]==null){if(k<0)k=i;}else if(k>=0){lac.push([labels[k],labels[i-1]]);k=-1;}}if(k>=0)lac.push([labels[k],labels[fP]]);}
+  const esperado=faixa&&hoje>=C.inicio?base.v+ritmo*Math.round((new Date(s0)-new Date(wIni))/864e5/7):null;
+  const ritmoTx=ritmo!=null?(ritmo>0?"+":"−")+nf(Math.abs(ritmo),1)+" kg/sem":"";
+  const sub="ponto = pesagem · linha = média das pesagens dos 7 dias até ali (só com 2+ na janela; com 1, só o ponto)"+
+    (faixa?" · faixa verde = entre ficar parado e o ritmo do plano, "+ritmoTx+" a partir de "+nf(base.v,1)+" kg (média da semana de "+ddmm(base.w)+", "+(porSemana(bm)[base.w]||{}).n+" pesagens)":"")+
+    (ultP&&ultP<hoje?" · peso até "+ddmm(ultP):"");
+  const marcos=C?[{d:C.inicio,t:"cut "+ddmm(C.inicio),cor:"#3b82f6"}].concat(C.marcos.map(m=>({d:m.d,t:m.t+" "+ddmm(m.d)}))):[];
+  marcos.push({d:hoje,t:"hoje",tracejado:true});
+  const lg="<div class='lg' data-lg='a'>"+lgItem(LG_PONTO("var(--text)"),"pesagem (um dia)")+lgItem(LG_LINHA("var(--text)"),"média de 7 dias (só com 2+ pesagens)")+
+    (faixa?lgItem(LG_CAIXA("rgba(34,197,94,.22)","var(--accent)"),"faixa = ritmo do plano (de parado a "+ritmoTx+")"):"<span class='aus' data-semfaixa='1'>sem faixa: "+esc(semFaixa)+"</span>")+
+    (C?lgItem(LG_VERT("#3b82f6"),"início do cut"):"")+lgItem(LG_VERT("var(--muted)"),C&&C.marcos.length?esc(C.marcos.map(m=>m.t).join(" · "))+" · hoje":"hoje")+"</div>";
+  let h=cab(chip,cel)+"<div class='muted so-desk' style='font-size:12px;margin:4px 0 6px'>"+esc(sub)+"</div>"+lg;
+  c.innerHTML=h;
+  if(temPonto){const wr=el("div");wr.style.cssText="position:relative;height:"+(isDesktop()?280:200)+"px";const cv=el("canvas");cv.id="cPeso";wr.appendChild(cv);c.appendChild(wr);
+    p16Plots.a={labels,pts,m7,top,bot,marcos,faixa,
+      texto:i=>{const d=labels[i],v=bm[d];if(v==null)return null;const r=media7(bm,d);
+        const L=[sem3(d)+" "+ddmm(d)+" · "+nf(v,1)+" kg · pesagem"];
+        L.push(r.n>=2?"média 7 d "+nf(r.media,1)+" kg · "+r.n+" pesagens ("+listaDias(r.ks)+")":"média 7 d: não existe — só 1 pesagem de "+faixaTxt(r.ini,d)+" (precisa de 2)");
+        const e=estado(d,r.n>=2?r.media:null);if(e)L.push(ESTTX[e]+" · plano neste dia: "+nf(espDia(d),1)+" kg");
+        else if(faixa&&d<wIni)L.push("antes do cut — sem faixa");
+        return L;}};}
+  else c.appendChild(el("div","empty","<div>Nenhuma pesagem entre "+ddmm(ini)+" e "+ddmm(fim)+" — sem ponto para desenhar.</div>"));
+  const nt=el("div","nt");nt.style.cssText="font-size:13px;margin-top:8px";
+  let como="<span class='so-desk'>Como ler: acima da faixa = subiu desde o início do cut · dentro = caindo, mais devagar que o plano · abaixo = no ritmo do plano ou mais rápido. </span>";
+  if(rH&&rH.n>=2)como+="Hoje: média de 7 dias "+nf(rH.media,1)+" kg ("+rH.n+" pesagens)"+(estado(ultP,rH.media)?", "+ESTTX[estado(ultP,rH.media)].split(" (")[0]:"")+"; ";
+  else if(rH)como+="Sem média de 7 dias: "+rH.n+" pesagem de "+faixaTxt(rH.ini,ultP)+" (precisa de 2). ";
+  if(esperado!=null)como+="o plano esperava "+nf(esperado,1)+" kg na semana de "+ddmm(s0)+". ";
+  if(lac.length)como+="<span class='so-desk'>Lacunas: a linha se interrompe de "+lac.map(x=>x[0]===x[1]?ddmm(x[0]):faixaTxt(x[0],x[1])).join(" e de ")+" — onde a janela tem menos de 2 pesagens.</span>";
+  nt.innerHTML=como+"<div class='muted so-desk' style='font-size:12px;margin-top:4px'>Sem projeção de data: o plano é o que foi combinado, não uma previsão do dado.</div>";
+  c.appendChild(nt);
+  return c;
+}
+
+/* --- (b) Massa gorda e massa magra em painéis empilhados + barras do Δ mensal --- */
+function cardComp(H){
+  const c=el("div","card p16c so-desk");c.style.margin="0";c.classList.add("full");c.dataset.p16="b";
+  let h="<h3 style='margin:0 0 2px'>(b) Massa gorda e massa magra (kg) — e quanto a gorda mudou a cada mês</h3>";
+  const vazio=t=>"<div class='empty' style='padding:24px 12px'><div class='ic'>📭</div><div>"+t+"</div></div>";
+  if(!H){c.innerHTML=h+vazio("Carregue o <b>apple_health.json</b> para ver a composição corporal (botão no topo da página).");return c;}
+  const bm=H.daily.BodyMass_kg,bfR=H.daily.BodyFatPercentage,lm=H.daily.LeanBodyMass_kg||null;
+  const mg=(bm&&bfR)?massaGorda(bm,bfPct(bfR)):null;
+  const faltaG=!bm?"BodyMass_kg":(!bfR?"BodyFatPercentage":null);
+  const hoje=today(),p=hoje.split("-"),d0=new Date(+p[0],+p[1]-13,1);
+  const meses=[];for(let i=0;i<13;i++){const x=new Date(d0.getFullYear(),d0.getMonth()+i,1);meses.push(x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0"));}
+  const ini=meses[0]+"-01";
+  const labels=[];for(let d=ini;d<=hoje;d=maisDias(d,1))labels.push(d);
+  const porMes=m=>{const o={};Object.keys(m||{}).forEach(k=>{const y=k.slice(0,7);(o[y]=o[y]||{n:0,s:0}).n++;o[y].s+=m[k];});for(const y in o)o[y].media=o[y].s/o[y].n;return o;};
+  const MG=porMes(mg),ML=porMes(lm),emCurso=hoje.slice(0,7);
+  const ate=fimExport(H);
+  h+="<div class='muted' style='font-size:12px;margin:2px 0 6px'>dois painéis no mesmo eixo de tempo, cada um com a sua escala (sem dois eixos Y no mesmo gráfico) · ponto = leitura do dia · linha = média de 28 dias (a mesma dos KPIs) · massa gorda = peso × % do mesmo dia · barras = média do mês menos a do mês anterior · "+mesRotulo(meses[0])+" → "+mesRotulo(meses[12])+"</div>";
+  h+="<div class='lg' data-lg='b'>"+(mg?lgItem(LG_PONTO(COR_GORDA),"massa gorda (painel de cima)"):"<span class='aus'>massa gorda: sem "+faltaG+"</span>")+
+    (lm?lgItem(LG_PONTO(COR_MAGRA),"massa magra (painel do meio)"):"<span class='aus'>massa magra: sem LeanBodyMass_kg</span>")+
+    lgItem(LG_VAZIO("var(--muted)"),"vazado = mês com menos de "+MINLEIT_MES+" leituras")+
+    (mg?lgItem(LG_CAIXA(COR_GORDA,COR_GORDA),"Δ massa gorda subiu")+lgItem(LG_CAIXA(COR_DESC,COR_DESC),"Δ desceu")+lgItem(LG_CAIXA("transparent","var(--muted)",true),"vazada = um dos meses com menos de "+MINLEIT_MES+" leituras: não decide")+lgItem(LG_CAIXA("rgba(245,158,11,.35)","rgba(245,158,11,.35)"),"tom claro = mês em curso"):"")+"</div>";
+  c.innerHTML=h;
+  const painel=(id,cor,tit,alt)=>{const t=el("div",null,tit);t.style.cssText="color:"+cor+";font-weight:650;font-size:13px;margin-top:8px";c.appendChild(t);
+    const wr=el("div");wr.style.cssText="position:relative;height:"+alt+"px";const cv=el("canvas");cv.id=id;wr.appendChild(cv);c.appendChild(wr);};
+  const aus=t=>{const n=el("div","empty",t);n.style.cssText="padding:14px 8px;font-size:13px";c.appendChild(n);};
+  const tG=mg?janelaTend(mg):null,tL=lm?janelaTend(lm):null,tP=bfR?janelaTend(bfPct(bfR)):null;
+  if(mg&&tG)painel("cCompG",COR_GORDA,"massa gorda (kg) · média de 28 d · agora "+nf(tG.media,1)+" kg"+(tP?" ("+nf(tP.media,1)+" %)":""),170);
+  else aus("Massa gorda: a chave <b>"+(faltaG||"BodyFatPercentage")+"</b> não veio neste <code>apple_health.json</code>.");
+  if(lm&&tL)painel("cCompM",COR_MAGRA,"massa magra (kg) · média de 28 d · agora "+nf(tL.media,1)+" kg",150);
+  else aus("Massa magra: a chave <b>LeanBodyMass_kg</b> não veio neste <code>apple_health.json</code>.");
+  // barras do Δ mensal — só entre meses seguidos; vazada com < 4 leituras; mês em curso claro
+  const barras=meses.map((m,i)=>{if(!mg||i===0)return null;const a=MG[m],b=MG[meses[i-1]];return a&&b?{v:a.media-b.media,a:a,b:b,fraca:a.n<MINLEIT_MES||b.n<MINLEIT_MES}:null;});
+  if(mg){painel("cCompD","var(--text)","Δ massa gorda no mês (kg) · acima de 0 = ganhou gordura",180);}
+  const serie=(m,M)=>({pts:labels.map(d=>m&&m[d]!=null?m[d]:null),med:labels.map(d=>m&&m[d]!=null?(t=>t&&t.media)(janelaTend(m,d)):null),
+    vaz:labels.map(d=>!(M[d.slice(0,7)]&&M[d.slice(0,7)].n>=MINLEIT_MES))});
+  const txtLeit=(m,M,rot)=>i=>{const d=labels[i];if(!m||m[d]==null)return null;const t=janelaTend(m,d),q=M[d.slice(0,7)];
+    const L=[sem3(d)+" "+ddmm(d)+" · "+nf(m[d],1)+" kg · "+rot];if(t)L.push("média 28 d "+nf(t.media,1)+" kg · "+t.n+(t.n===1?" leitura":" leituras"));
+    if(q&&q.n<MINLEIT_MES)L.push(mesRotulo(d.slice(0,7))+" tem "+q.n+(q.n===1?" leitura":" leituras")+" (menos de "+MINLEIT_MES+")");return L;};
+  const mesN=y=>(MESN[(+y.slice(5,7))-1]||y);
+  p16Plots.b={labels,meses,emCurso,
+    G:mg?Object.assign(serie(mg,MG),{texto:txtLeit(mg,MG,"massa gorda do dia (peso × %)")}):null,
+    M:lm?Object.assign(serie(lm,ML),{texto:txtLeit(lm,ML,"massa magra do dia")}):null,
+    barras,cont:meses.map(m=>MG[m]?MG[m].n:0),
+    textoBarra:i=>{const m=meses[i],b=barras[i];
+      if(!b){if(!MG[m])return [mesRotulo(m)+": sem pesagem"];if(i===0)return [mesRotulo(m)+": primeiro mês da janela — sem barra"];
+        return [mesRotulo(m)+": sem barra — "+mesN(meses[i-1])+" sem pesagem","nunca compara com dois meses antes"];}
+      const L=[mesRotulo(m)+" · Δ massa gorda "+sgn(b.v," kg"),"média de "+mesN(m)+" "+nf(b.a.media,2)+" − "+mesN(meses[i-1])+" "+nf(b.b.media,2)+" kg"];
+      if(b.fraca){const f=b.a.n<MINLEIT_MES?[mesN(m),b.a.n]:[mesN(meses[i-1]),b.b.n];L.push(f[0]+" tem "+f[1]+(f[1]===1?" leitura":" leituras")+" (menos de "+MINLEIT_MES+") — não decide");}
+      if(m===emCurso)L.push("mês em curso, até "+ddmm(ate&&ate<hoje?ate:hoje));return L;}};
+  const semMes=meses.filter(m=>mg&&!MG[m]);
+  const nt=el("div","nt");nt.style.cssText="font-size:13px;margin-top:8px";
+  nt.innerHTML="Como ler: as duas linhas subindo juntas = superávit · gorda descendo com magra parada ou subindo = o cut funcionando. Barra vazada = um dos dois meses tem menos de "+MINLEIT_MES+" leituras: não decide."+
+    (semMes.length?" Sem pesagem: "+semMes.map(mesN).join(", ")+" — o mês seguinte fica sem barra em vez de comparar com dois meses antes.":"")+
+    " "+mesRotulo(emCurso)+" em tom claro = mês em curso, até "+ddmm(ate&&ate<hoje?ate:hoje)+".";
+  c.appendChild(nt);
+  return c;
+}
+
+/* --- (c) Aderência semanal: 12 semanas contra o piso do plano --- */
+function cardAderencia(H,sessFail,C){
+  const c=el("div","card adg");c.style.margin="0";c.classList.add("full");c.dataset.p16="c";
+  const hoje=today(),s0=segundaDe(hoje),N=12,ws=[];for(let i=N-1;i>=0;i--)ws.push(maisDias(s0,-7*i));
+  const wIni=C?segundaDe(C.inicio):null,meta=weekGoal(),piso=C&&C.pesagens!=null?C.pesagens:null;
+  const bm=H&&H.daily.BodyMass_kg||null,st=H&&H.daily.Steps||null;
+  let iniEx=null,fimEx=null;
+  if(H){fimEx=fimExport(H);Object.keys(H.daily).forEach(k=>Object.keys(H.daily[k]||{}).forEach(d=>{if(!iniEx||d<iniEx)iniEx=d;}));}
+  const cobre=w=>{const fw=maisDias(w,6);if(!H||!fimEx||fimEx<w||(iniEx&&iniEx>fw))return "nao";return fimEx<fw?"parcial":"sim";};
+  const ateLido=fimEx&&fimEx<hoje?fimEx:hoje,diasLidos=ateLido<s0?0:Math.round((new Date(ateLido)-new Date(s0))/864e5)+1;
+  const desk=i=>i<N-6?" so-desk":"";
+  const tips=[];
+  const cel=(i,cls,txt,tip)=>{tips.push(tip);return "<td class='c "+cls+desk(i)+"' tabindex='0' data-k='"+(tips.length-1)+"'>"+txt+"</td>";};
+  const nl="<span class='so-desk'>não lido</span><span class='so-cel'>—</span>";
+  const linhaAus=(rot,txt,extra)=>"<tr"+(extra||"")+"><td class='rl'>"+rot+"</td><td class='aus' colspan='"+N+"'>"+txt+"</td></tr>";
+  // treinos de rotação (avulso fora, como na Home)
+  const tre={};if(!sessFail)sessions.forEach(s=>{if(!s||!s.date||s.avulso===true||s.date>hoje)return;const w=segundaDe(s.date);tre[w]=(tre[w]||0)+1;});
+  const completas=ws.filter(w=>w<s0);
+  const okT=new Set(),okP=new Set();
+  let rowT;
+  const rotT="<span class='so-desk'>Treinos de rotação · piso "+meta+"</span><span class='so-cel'>Treinos · "+meta+"</span>";
+  if(sessFail)rowT=linhaAus(rotT,"histórico não lido — ver Ajustes → Diagnóstico de dados");
+  else{rowT="<tr data-linha='treinos'><td class='rl'>"+rotT+"</td>"+ws.map((w,i)=>{const n=tre[w]||0,b="semana de "+ddmm(w)+" · treinos de rotação: "+n;
+      if(w===s0)return cel(i,"cur",n+"<span class='so-desk' style='font-size:10px;font-weight:400'> em curso</span>",[b+" até agora","piso "+meta+" · sem ✓/✗ até domingo · avulso (E) fora da conta"]);
+      if(n>=meta){okT.add(w);return cel(i,"ok","✓ "+n,[b,"piso "+meta+" (meta semanal em Ajustes) · no piso · avulso (E) fora da conta"]);}
+      return cel(i,"no","× "+n,[b,"piso "+meta+" (meta semanal em Ajustes) · abaixo do piso · avulso (E) fora da conta"]);}).join("")+"</tr>";}
+  // pesagens
+  const pes={};if(bm)Object.keys(bm).forEach(k=>{const w=segundaDe(k);pes[w]=(pes[w]||0)+1;});
+  const rotP="<span class='so-desk'>Pesagens · "+(piso!=null?"piso "+piso:"sem piso")+"</span><span class='so-cel'>Pesagens · "+(piso!=null?piso:"—")+"</span>";
+  let rowP;
+  if(!H)rowP=linhaAus(rotP,"sem Apple Health — carregue o <b>apple_health.json</b> (botão no topo da página)");
+  else if(!bm)rowP=linhaAus(rotP,"a chave <b>BodyMass_kg</b> não veio neste <code>apple_health.json</code>");
+  else{const pisoTx=piso!=null?"piso "+piso+" (cfg.cut.pesagensSemana)":"piso não veio: o cfg.cut não tem pesagensSemana";
+    rowP="<tr data-linha='pesagens'><td class='rl'>"+rotP+"</td>"+ws.map((w,i)=>{const n=pes[w]||0,cb=cobre(w),b="semana de "+ddmm(w)+" · pesagens: "+n;
+      if(w===s0){if(cb==="nao")return cel(i,"nl",nl,["semana de "+ddmm(w)+" · pesagens","o export não cobre esta semana (vai até "+ddmm(fimEx)+")"]);
+        return cel(i,"cur",n+"<span class='so-desk' style='font-size:10px;font-weight:400'> · "+diasLidos+" d</span>",[b+" até agora","dias lidos até "+ddmm(ateLido)+" ("+diasLidos+") · sem ✓/✗ até domingo"]);}
+      if(cb==="nao")return cel(i,"nl",nl,["semana de "+ddmm(w)+" · pesagens","o export não cobre esta semana — não é zero"]);
+      if(piso==null)return cel(i,"",String(n),[b,pisoTx]);
+      if(n>=piso){okP.add(w);return cel(i,"ok","✓ "+n,[b,pisoTx+" · no piso"]);}
+      if(cb==="parcial")return cel(i,"cur",String(n),[b,"o export vai até "+ddmm(fimEx)+": semana lida em parte, sem ✓/✗"]);
+      return cel(i,"no","× "+n,[b,pisoTx+" · abaixo do piso"]);}).join("")+"</tr>";}
+  // passos: contexto, sem ✓/✗ (pergunta 6)
+  let rowS,minS=null;
+  if(!H)rowS=linhaAus("Passos · mil/dia (contexto)","sem Apple Health"," class='so-desk'");
+  else if(!st)rowS=linhaAus("Passos · mil/dia (contexto)","a chave <b>Steps</b> não veio neste <code>apple_health.json</code>"," class='so-desk'");
+  else{const S={};Object.keys(st).forEach(k=>{const w=segundaDe(k);(S[w]=S[w]||{n:0,s:0}).n++;S[w].s+=st[k];});
+    completas.forEach(w=>{if(S[w]&&cobre(w)==="sim"){const v=S[w].s/S[w].n;if(minS==null||v<minS)minS=v;}});
+    rowS="<tr class='so-desk' data-linha='passos'><td class='rl'>Passos · mil/dia (contexto)</td>"+ws.map((w,i)=>{const cb=cobre(w);
+      if(cb==="nao"||!S[w])return cel(i,"nl",nl,["semana de "+ddmm(w)+" · passos",cb==="nao"?"o export não cobre esta semana":"nenhum dia com passos nesta semana"]);
+      const v=S[w].s/S[w].n;return cel(i,w===s0?"cur":"",nf(v/1000,1),["semana de "+ddmm(w)+" · passos: "+nf(v)+"/dia em média ("+S[w].n+(S[w].n===1?" dia":" dias")+(w===s0?", até agora":"")+")","contexto, sem ✓/✗: o plano não tem meta de passos que possa falhar"]);}).join("")+"</tr>";}
+  const rowF=linhaAus("Dias com comida registrada","sem fonte — nem o app nem o Apple Health registram comida (0 pontos de ingestão). Onde registrar é a pergunta 5 da P14 (Figma, página “Dieta e memória”)."," class='so-desk' data-linha='comida'");
+  const cabCut=C?"<tr><th class='rl'></th>"+ws.map((w,i)=>"<th class='"+desk(i).trim()+"'>"+(w>=wIni&&(!C.fim||w<=C.fim)?"<span class='ctag'>cut</span>":"")+"</th>").join("")+"</tr>":"";
+  const cabSem="<tr><th class='rl' style='font-size:12px;color:var(--muted);font-weight:400'>semana de</th>"+ws.map((w,i)=>"<th class='"+desk(i).trim()+"'>"+ddmm(w)+"</th>").join("")+"</tr>";
+  // resumo
+  const ambas=completas.filter(w=>okT.has(w)&&okP.has(w));
+  let chip="";
+  if(!sessFail&&bm&&piso!=null)chip=chipP(ambas.length===completas.length?"a":"w",ambas.length+" DE "+completas.length+" NOS DOIS PISOS"," data-achip='1'");
+  else if(!sessFail)chip=chipP(okT.size===completas.length?"a":"w",okT.size+" DE "+completas.length+" NO PISO DE TREINOS"," data-achip='1'");
+  let res=completas.length+" semanas completas: "+(sessFail?"treinos não lidos":"treinos no piso em "+okT.size)+
+    (bm&&piso!=null?" · pesagens no piso em "+okP.size+(sessFail?"":" · as duas em "+ambas.length+(ambas.length?" ("+listaE(ambas.map(ddmm))+")":"")):(!H?" · pesagens e passos: sem Apple Health":""))+".";
+  res+=" Semana de "+ddmm(s0)+": "+(sessFail?"":(tre[s0]||0)+((tre[s0]||0)===1?" treino":" treinos"))+(bm?(sessFail?"":" e ")+(pes[s0]||0)+((pes[s0]||0)===1?" pesagem":" pesagens")+" em "+diasLidos+(diasLidos===1?" dia lido":" dias lidos")+" (export até "+diaSem(fimEx)+" "+ddmm(fimEx)+")":"")+".";
+  c.innerHTML="<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><h3 style='margin:0'><span class='so-desk'>(c) Aderência semanal — últimas 12 semanas contra o piso do plano</span><span class='so-cel'>Aderência · últimas 6 semanas</span></h3>"+chip+"</div>"+
+    "<div class='muted so-desk' style='font-size:12px;margin:4px 0 6px'>semana = segunda a domingo · ✓ = no piso · × = abaixo · semana em curso (tracejada) não ganha ✓ nem × até acabar · treino avulso (E) fora da conta, como na Home · passe o mouse numa célula para ver valor e piso</div>"+
+    "<table>"+cabCut+cabSem+rowT+rowP+rowS+rowF+"</table>"+
+    "<div style='font-size:13px;margin-top:8px' data-ares='1'>"+res+"</div>"+
+    "<div class='muted so-desk' style='font-size:12px;margin-top:4px'>Passos não ganha ✓/×"+(minS!=null?": em "+completas.length+" semanas a média semanal mais baixa foi "+nf(minS/1000,1)+" mil, e linha que não falha não decide (pergunta 6)":" (pergunta 6)")+". A linha de comida fica como ausência dita, não omitida: é a régua que o plano mais pede e a que menos tem dado.</div>"+
+    "<div class='muted so-cel' style='font-size:12px;margin-top:4px'>tracejada = semana em curso · toque numa célula mostra valor e piso · passos, comida e as 6 semanas anteriores: no desktop</div>";
+  c.querySelectorAll("td[data-k]").forEach(td=>{const t=tips[+td.dataset.k];td.setAttribute("aria-label",t.join(". "));td.dataset.tip=t.join("\n");});
+  return c;
+}
+
+/* --- Carga no cut: Teto + Recordes fundidos (pergunta 8); fora do ciclo sai da lista (pergunta 9) --- */
+function tetoMapa(sess){const m={};
+  sess.forEach(s=>s.exercises.forEach(e=>{
+    if(!(e.top>0))return;                       // sem carga não há teto: peso corporal fica fora
+    const o=m[e.name]||(m[e.name]={teto:0,ultima:0,quando:null,n:0});
+    o.n++;if(e.top>o.teto)o.teto=e.top;
+    o.ultima=e.top;o.quando=s.date;             // sess vem ordenado por data crescente
+  }));return m;}
+function prMapa(sess){const prm={};sess.forEach(s=>s.exercises.forEach(e=>{if(e.top>((prm[e.name]||{}).top||0))prm[e.name]={top:e.top,date:s.date};}));return prm;}
+function cardCarga(sess,C,exp){
+  const c=el("div","card");c.style.margin="0";c.dataset.carga="1";
+  const falhou=readFailed(K.sess),titD=C?"Carga no cut — teto e recordes":"Carga — teto e recordes";
+  const m=tetoMapa(sess),medidos=Object.keys(m).filter(n=>m[n].n>=2);
+  if(!medidos.length){c.innerHTML="<h3 style='margin:0 0 4px'>"+titD+"</h3><div class='empty' style='padding:20px 12px'><div class='ic'>🏔</div><div>"+
+    (falhou?"O histórico não pôde ser lido — <b>"+esc(falhou)+"</b>.":"Nenhum exercício com carga em duas ou mais sessões ainda.<br>O teto aparece na segunda sessão do exercício.")+"</div></div>";return c;}
+  const noTeto=medidos.filter(n=>m[n].ultima>=m[n].teto);
+  const abaixo=medidos.filter(n=>m[n].ultima<m[n].teto).sort((a,b)=>(m[a].ultima/m[a].teto-m[b].ultima/m[b].teto)||(a<b?-1:1));
+  const doCiclo=new Set();Object.keys(templates||{}).forEach(k=>((templates[k]&&templates[k].ex)||[]).forEach(e=>{if(e&&e.n)doCiclo.add(String(e.n).trim());}));
+  const lista=abaixo.filter(n=>doCiclo.has(n.trim())),fora=abaixo.filter(n=>!doCiclo.has(n.trim()));
+  const prm=prMapa(sess),lastDate=sess.length?sess[sess.length-1].date:null;
+  const rec=Object.keys(prm).filter(n=>lastDate&&(new Date(lastDate)-new Date(prm[n].date))/864e5<=45).sort((a,b)=>prm[a].date<prm[b].date?1:-1);
+  const ciclo=esc(cfg.ciclo||"ciclo atual");
+  let h="<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><h3 style='margin:0'><span class='so-desk'>"+titD+"</span><span class='so-cel'>"+(C?"Carga no cut":"Carga")+": "+noTeto.length+" de "+medidos.length+" no teto · "+rec.length+(rec.length===1?" recorde":" recordes")+" em 45 dias</span></h3>"+
+    chipP("a",noTeto.length+" DE "+medidos.length+" NO TETO"," data-cchip='1'")+"</div>";
+  h+="<div style='font-size:14px;margin:6px 0 4px' class='so-desk'><b>"+noTeto.length+" dos "+medidos.length+"</b> exercícios com 2+ sessões fizeram a última série no próprio teto (empate conta como no teto)."+
+    (C?" No cut a meta é manter: isto é a meta cumprida.":"")+
+    (abaixo.length?" "+lista.length+(lista.length===1?" está abaixo nos treinos do "+ciclo+" — só ele aparece aqui.":" estão abaixo nos treinos do "+ciclo+" — só eles aparecem aqui."):" "+medidos.length+" de "+medidos.length+" no teto — nenhum abaixo.")+"</div>";
+  h+="<div class='so-desk' data-abaixo='"+lista.length+"'>"+lista.map(n=>{const o=m[n];return "<div class='crow'><span class='cn'>"+esc(n)+"</span><span class='cv'><b>"+kgTx(o.ultima)+"</b> / "+kgTx(o.teto)+" kg <span style='color:var(--warn-tx);margin-left:8px'>"+Math.round(100*(1-o.ultima/o.teto))+"% abaixo</span> <span class='muted' style='margin-left:8px'>"+ddmm(o.quando)+"</span></span></div>";}).join("")+"</div>";
+  if(fora.length)h+="<div class='muted so-desk' style='font-size:12px;margin-top:4px' data-fora='"+fora.length+"'>"+fora.length+" abaixo do teto fora dos treinos do "+ciclo+" (não é queda, é exercício trocado — pergunta 9): "+fora.map(n=>esc(n)+" (último "+fmtD(m[n].quando)+")").join(" · ")+" — continua"+(fora.length===1?"":"m")+" na tabela completa.</div>";
+  h+="<div style='font-size:13px;margin-top:10px' class='so-desk' data-recordes='"+rec.length+"'>"+(rec.length?"Recordes nos últimos 45 dias ("+rec.length+"): "+rec.map(n=>esc(n)+" "+kgTx(prm[n].top)).join(" · "):"Nenhum recorde nos 45 dias até o último treino ("+ddmm(lastDate)+").")+"</div>";
+  h+="<div class='muted so-cel' style='font-size:12px;margin-top:4px'>a lista dos "+lista.length+" abaixo do teto e os recordes ficam no desktop</div>";
+  if(falhou)h+="<div class='muted' style='margin-top:6px'>parte do histórico não pôde ser lida — "+esc(falhou)+"</div>";
+  c.innerHTML=h;
+  const b=el("button","btn-ghost btn-sm so-desk");b.style.marginTop="10px";b.dataset.mostraCarga="1";
+  const pint=()=>{const ab=!!analAbertos.carga;b.textContent=(ab?"Esconder":"Mostrar")+" os "+medidos.length+" tetos e os "+Object.keys(prm).length+" recordes";b.setAttribute("aria-expanded",ab?"true":"false");exp.style.display=ab?"":"none";};
+  b.onclick=()=>{analAbertos.carga=!analAbertos.carga;pint();};pint();
+  c.appendChild(b);
+  return c;
+}
+
+/* --- tooltip da Análise (P16, perguntas 13 e 15) ---
+   Mouse: abre depois de 600 ms parado; dentro do mesmo gráfico (ou da mesma grade) fica
+   "quente" e passa de ponto a ponto na hora; fecha 160 ms depois de sair — o contrato das dicas
+   do app de Finanças (26/09). Toque: fixa; segundo toque no mesmo ponto ou toque fora fecha; não
+   fecha por tempo. Teclado: foco + setas, com o mesmo texto num aria-live. Cores pelos tokens. */
+const TIP_ABRE=600,TIP_FECHA=160;
+let tipEl=null,tipLive=null,tipDono=null,tipChave=null,tipFixo=false,tipTimer=null,tipFechaT=null,tipQuente=null;
+function tipNode(){
+  if(!tipEl){tipEl=el("div","ctip");tipEl.setAttribute("role","tooltip");tipEl.dataset.ctip="1";document.body.appendChild(tipEl);
+    tipLive=el("div","sr-only");tipLive.setAttribute("aria-live","polite");document.body.appendChild(tipLive);
+    document.addEventListener("pointerdown",e=>{if(tipFixo&&tipDono&&!tipDono.contains(e.target))tipEsconde();},true);}
+  return tipEl;}
+function tipMostra(dono,r){const t=tipNode();
+  t.innerHTML=r.linhas.map((l,i)=>"<div class='"+(i?"ct2":"ct1")+"'>"+esc(l)+"</div>").join("");
+  t.style.display="block";tipDono=dono;tipChave=r.chave;
+  const w=t.offsetWidth,h=t.offsetHeight,vw=window.innerWidth;
+  let x=r.x+12;if(x+w>vw-8)x=r.x-12-w;if(x<8)x=8;
+  let y=r.y-h-12;if(y<8)y=r.y+16;
+  t.style.left=Math.round(x)+"px";t.style.top=Math.round(y)+"px";
+  if(tipLive)tipLive.textContent=r.linhas.join(". ");}
+function tipEsconde(){clearTimeout(tipTimer);clearTimeout(tipFechaT);if(tipEl)tipEl.style.display="none";tipDono=null;tipChave=null;tipFixo=false;tipQuente=null;}
+/* alvo: o elemento que recebe os eventos; achar(evento) → {chave,linhas,x,y} ou null;
+   grupo: o que fica "quente" junto (o próprio gráfico, ou a tabela inteira da grade);
+   teclado(dir) → mesma forma, para as setas (opcional) */
+function tipLiga(alvo,achar,grupo,teclado){
+  alvo.addEventListener("pointermove",e=>{if(e.pointerType&&e.pointerType!=="mouse")return;if(tipFixo)return;
+    const r=achar(e);clearTimeout(tipTimer);
+    if(!r){return;}
+    clearTimeout(tipFechaT);
+    if(tipQuente===grupo){tipMostra(alvo,r);return;}
+    tipTimer=setTimeout(()=>{tipQuente=grupo;tipMostra(alvo,r);},TIP_ABRE);});
+  alvo.addEventListener("pointerleave",e=>{if(e.pointerType&&e.pointerType!=="mouse")return;clearTimeout(tipTimer);if(tipFixo)return;
+    clearTimeout(tipFechaT);tipFechaT=setTimeout(tipEsconde,TIP_FECHA);});
+  alvo.addEventListener("pointerdown",e=>{if(!e.pointerType||e.pointerType==="mouse")return;
+    const r=achar(e);if(!r)return;
+    if(tipFixo&&tipDono===alvo&&tipChave===r.chave){tipEsconde();return;}
+    clearTimeout(tipTimer);clearTimeout(tipFechaT);tipFixo=true;tipMostra(alvo,r);});
+  if(!alvo.hasAttribute("tabindex"))alvo.tabIndex=0;
+  alvo.addEventListener("focus",()=>{const r=teclado?teclado(0):achar(null);if(r)tipMostra(alvo,r);});
+  alvo.addEventListener("blur",()=>{if(tipDono===alvo&&!tipFixo)tipEsconde();});
+  alvo.addEventListener("keydown",e=>{if(e.key==="Escape"){tipEsconde();return;}
+    if(!teclado||(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"))return;e.preventDefault();
+    const r=teclado(e.key==="ArrowRight"?1:-1);if(r)tipMostra(alvo,r);});
+}
+/* gráfico do Chart.js: índice pela posição x (eixo de categorias); `snap` leva ao ponto com dado
+   mais próximo (o toque não precisa acertar o ponto de 6 px); `texto(i)` → linhas ou null */
+function tipGrafico(ch,opt){
+  const cv=ch.canvas;opt=opt||{};
+  const texto=opt.texto||tipPadrao(ch);
+  const validos=()=>{const n=(ch.data.labels||[]).length,o=[];for(let i=0;i<n;i++)if(texto(i))o.push(i);return o;};
+  let idx=null;
+  const em=i=>{const r=cv.getBoundingClientRect(),a=ch.chartArea||{top:0,bottom:r.height};
+    return {x:r.left+ch.scales.x.getPixelForValue(i),y:r.top+a.top+(a.bottom-a.top)*0.3};};
+  const ponto=i=>{if(i==null)return null;const l=texto(i);if(!l)return null;idx=i;const p=em(i);return {chave:i,linhas:l,x:p.x,y:p.y};};
+  const perto=i=>{const v=validos();if(!v.length)return null;let b=v[0];v.forEach(k=>{if(Math.abs(k-i)<Math.abs(b-i))b=k;});return b;};
+  cv.setAttribute("role","img");
+  cv.setAttribute("aria-label",(opt.nome||"gráfico")+" — setas percorrem os pontos");
+  tipLiga(cv,e=>{if(!e||!ch.scales||!ch.scales.x)return null;const r=cv.getBoundingClientRect();
+      const i=Math.round(ch.scales.x.getValueForPixel(e.clientX-r.left));const n=(ch.data.labels||[]).length;if(!(n>0))return null;
+      return ponto(perto(Math.max(0,Math.min(n-1,i))));},cv,
+    dir=>{const v=validos();if(!v.length)return null;
+      if(dir===0||idx==null)return ponto(idx!=null?idx:v[v.length-1]);
+      const k=v.indexOf(idx);const j=k<0?(dir>0?0:v.length-1):Math.max(0,Math.min(v.length-1,k+dir));return ponto(v[j]);});
+}
+function tipRotulo(l){const s=String(l==null?"":l);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return sem3(s)+" "+ddmm(s)+"/"+s.slice(2,4);
+  if(/^\d{4}-\d{2}$/.test(s))return mesRotulo(s);return s;}
+/* texto padrão: rótulo do eixo + cada série com o valor; ausência é dita, nunca 0 */
+function tipPadrao(ch){return i=>{const L=[tipRotulo((ch.data.labels||[])[i])];let algum=false;
+  ch.data.datasets.forEach(d=>{if((d.label||"").startsWith("_"))return;const raw=d.data[i];const v=(raw&&typeof raw==="object")?raw.y:raw;
+    if(v==null||isNaN(v)){L.push((d.label||"série")+": sem dado neste ponto");return;}
+    algum=true;L.push((d.label||"série")+": "+Number(v).toLocaleString("pt-BR",{maximumFractionDigits:Math.abs(v)>=100?0:1}));});
+  return algum?L:null;};}
 function renderAnalise(a){
-  destroyCharts();
+  destroyCharts();p16Plots={};
   const sess=normSessions();
   const raw=load(K_HEALTH,null);
   const H=raw&&raw.daily?raw:null;
   const sessFail=readFailed(K.sess);
-  const head=el("div","row wrap");head.innerHTML="<div style='flex:1 1 260px'><h1>Análise</h1><div class='muted'>"+(sessFail?"<b style='color:var(--danger-tx)'>histórico não lido</b>":sess.length+" sessões")+" · Apple Health "+(H?"carregado ✓":"não carregado")+" · dados só neste navegador</div></div>";
+  const C0=cutCfg(),C=C0&&!C0.invalido?C0:null;
+  /* v1.28.0 — P16: Plano & Ciclo vira uma linha no cabeçalho (a tabela foi para "Mostrar tudo") */
+  const fimEx=H?fimExport(H):null,pesoAte=H&&H.daily.BodyMass_kg?(latestVal(H.daily.BodyMass_kg)||{}).d:null;
+  const partes=[];
+  if(C){const prox=C.marcos.filter(m=>m.d>=today())[0];partes.push(esc(cfg.ciclo||"ciclo")+" · cut · "+cutSemana(C)+(prox?" · "+esc(prox.t)+" em "+ddmm(prox.d):""));}
+  else partes.push("Ciclo "+esc(cfg.ciclo||"—")+" · Plano "+esc(cfg.plano||"—"));
+  partes.push(sessFail?"<b style='color:var(--danger-tx)'>histórico não lido</b>":sess.length+" sessões");
+  partes.push(H?"Apple Health até "+ddmm(fimEx)+(pesoAte?" (peso até "+ddmm(pesoAte)+")":""):"Apple Health não carregado");
+  partes.push("dados só neste navegador");
+  const head=el("div","row wrap");head.innerHTML="<div style='flex:1 1 260px'><h1>Análise</h1><div class='muted' data-cab='1'>"+partes.join(" · ")+"</div></div>";
   const fi=el("input");fi.type="file";fi.accept=".json";fi.style.display="none";
   /* v1.23.0 — P7.2: a mesma porta de Ajustes (ingestHealth), que valida o schema, olha o save() e relê */
   fi.onchange=()=>lerArquivoHealth(fi.files[0]);
@@ -2973,127 +3388,43 @@ function renderAnalise(a){
   const th=el("button","btn-ghost btn-sm",cfg.theme==="light"?"🌙 Escuro":"☀️ Claro");
   th.onclick=()=>{cfg.theme=(cfg.theme==="light")?"dark":"light";save(K.cfg,cfg);applyTheme();render();};
   head.appendChild(th);head.appendChild(lb);head.appendChild(fi);a.appendChild(head);
-  /* v1.22.0 — painel do cut no topo, só com cfg.cut; antes do "sem histórico" de propósito:
-     histórico ilegível não esconde as linhas de peso, só a dos 🔑 diz que não leu */
-  const cutC=cardCut(H,sessFail);if(cutC){cutC.classList.add("so-desk");a.appendChild(cutC);
-    /* Q9 do quadro R da P12: o painel do cut não vai ao celular agora — escondido e DITO */
-    const av=el("div","muted so-cel","Painel do cut ("+esc(cfg.ciclo||"ciclo")+"): só no desktop, com a tela ≥ 900 px.");av.style.margin="0 0 12px";av.dataset.cutCel="1";a.appendChild(av);}
+  /* pergunta 11: no celular, cartão Gordura + (a) compacto + grade de 6 semanas + resumo da Carga;
+     o resto fica no desktop — escondido e DITO */
+  const av=el("div","muted so-cel",(C0?"Painel do cut ("+esc(cfg.ciclo||"ciclo")+"), ":"")+"KPIs, gráfico (b), progressão e as listas: só no desktop, com a tela ≥ 900 px.");
+  av.style.margin="4px 0 12px";av.dataset.cutCel="1";a.appendChild(av);
+  /* painel do cut no topo, com o cartão Gordura (P13) à esquerda; sem cfg.cut o cartão fica sozinho */
+  const gord=cardGordura(H);
+  const cutC=cardCut(H,sessFail,gord);
+  if(cutC)a.appendChild(cutC);
+  if(!cutC||cutC.dataset.cutInvalido){gord.classList.add("gsolo");gord.style.marginBottom="14px";a.appendChild(gord);}
+  // 4 KPIs do corpo (o "Volume total" em kg·rep saiu; os outros foram para "Mostrar tudo")
+  const kp=el("div","so-desk");kp.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:6px";
+  kp.dataset.kpis="1";kp.innerHTML=kpisCorpo(H);a.appendChild(kp);
+  const kn=el("div","muted so-desk","Sem seta colorida: as janelas de 28 e 56 dias podem discordar, e uma seta escolheria uma delas. Sem meta na tela por enquanto.");
+  kn.style.cssText="font-size:12px;margin-bottom:6px";a.appendChild(kn);
 
-  if(!sess.length){if(cutPlot)ensureChart(buildCutChart);a.appendChild(el("div","empty",sessFail
-    ?"<div class='ic'>⚠️</div><div>O histórico não pôde ser lido — <b>"+esc(sessFail)+"</b>.<br>Nada foi apagado, e a cópia bruta está preservada. Ver <b>Ajustes → Diagnóstico de dados</b> <u>antes</u> de importar por cima.</div>"
-    :"<div class='ic'>📊</div><div>Sem treinos carregados neste navegador.<br>Vá em <b>Ajustes → ⬆ Importar</b> e carregue seu <b>treino-restore.json</b>.</div>"));return;}
-
-  // KPIs
-  const kp=el("div");kp.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px";
-  const kpi=(l,v,s)=>"<div class='card' style='margin:0;padding:13px'><div class='muted' style='font-size:10px;text-transform:uppercase;letter-spacing:.5px'>"+l+"</div><div style='font-size:21px;font-weight:750;margin-top:2px'>"+v+"</div>"+(s?"<div class='muted' style='font-size:12px;margin-top:1px'>"+s+"</div>":"")+"</div>";
-  const last56=sess.filter(s=>!s.avulso&&(new Date(sess[sess.length-1].date)-new Date(s.date))/864e5<=56).length;   // v1.17.0: frequência sem avulso
-  let html=kpi("Sessões",sess.length,"última "+fmtD(sess[sess.length-1].date))
-    +kpi("Freq. (8 sem)",(last56/8).toFixed(1)+"/sem","")
-    +kpi("Volume total",Math.round(sess.reduce((a,s)=>a+s.vol,0)/1000)+"k","kg·rep");
-  if(H){const bm=H.daily.BodyMass_kg||{},bf=bfPct(H.daily.BodyFatPercentage),lm=H.daily.LeanBodyMass_kg||{};
-    const lw=latestVal(bm);const g=goals();
-    const gTxt=(v,range,unit)=>{if(v==null)return"";const[lo,hi]=range;if(v>=lo&&v<=hi)return "<b style='color:var(--accent-tx)'>🎯 na meta</b>";const falta=r1(v>hi?v-hi:lo-v);return "meta "+lo+"–"+hi+unit+" · falta "+falta+unit;};
-    /* v1.22.0 (trocas da A) — Gordura, Massa gorda e Massa magra são a MÉDIA DE 28 DIAS que
-       termina na última pesagem, com quantas pesagens entraram e até quando; antes era a última
-       pesagem, que oscila 1 ponto de um dia para o outro. Sem pesagem: "—" com o motivo, nunca 0.
-       A seta compara com a média de 28 dias que terminava 90 dias antes, só quando ela existe. */
-    const kTend=(rot,m,un,bom,metaTxt,chave)=>{
-      const t=janelaTend(m);if(!t)return kpi(rot,"—","<b>"+chave+"</b> sem pesagem neste export");
-      const t0=janelaTend(m,maisDias(t.end,-90));
-      return kpi(rot,r1(t.media)+un,(t0?arrow(t.media-t0.media,bom)+" · ":"")+metaTxt(t.media)+
-        "<div data-tend='"+chave+"'>méd 28 d até "+fmtD(t.end)+" · "+t.n+(t.n===1?" pesagem":" pesagens")+"</div>");};
-    html+=kpi("Peso",r1(lw&&lw.v)+" kg",arrow(lw&&lw.v-valAgo(bm,90),false)+" · "+gTxt(lw&&lw.v,g.weight,"kg"))
-      +kTend("Gordura",bf,"%",false,v=>gTxt(v,g.fat,"%"),"BodyFatPercentage")
-      +kTend("Massa gorda",massaGorda(bm,bf)," kg",false,()=>"peso × % do mesmo dia","massa gorda")
-      +kTend("Massa magra",lm," kg",true,v=>(v>=g.lean)?"<b style='color:var(--accent-tx)'>🎯 ≥"+g.lean+"</b>":"meta ≥"+g.lean+"kg","LeanBodyMass_kg")
-      /* calorias ativas: no painel quando há cut (Q7); sem painel, o KPI da Opção A */
-      +(cutC?"":(H.daily.ActiveEnergy_kcal?kpi("Calorias ativas (méd 30d)",nf(avgWin(H.daily.ActiveEnergy_kcal,30)),"kcal/dia"):kpi("Calorias ativas (méd 30d)","—","<b>ActiveEnergy_kcal</b> não veio neste export")))
-      +kpi("VO2 Max",r1(latestVal(H.daily.VO2Max||{})&&latestVal(H.daily.VO2Max).v),"")
-      +kpi("FC rep (30d)",r1(avgWin(H.daily.RestingHeartRate_bpm,30))+" bpm","")
-      +kpi("HRV (30d)",r1(avgWin(H.daily.HRV_SDNN_ms,30))+" ms","");
-    /* v1.4.2 — as chaves eram `StepCount`/`AppleExerciseTime`, identificadores crus do
-       HealthKit. O schema apple_health/v2 entrega `Steps`/`ExerciseMinutes`, então a guarda
-       era sempre falsa e estes dois KPIs nunca apareceram. E a guarda deixou de esconder:
-       chave que não veio diz que não veio, com o nome dela. */
-    html+=H.daily.Steps
-      ? kpi("Passos (méd 30d)",Math.round(avgWin(H.daily.Steps,30)||0).toLocaleString("pt-BR"),"por dia")
-      : kpi("Passos (méd 30d)","—","<b>Steps</b> não veio neste export");
-    html+=H.daily.ExerciseMinutes
-      ? kpi("Exercício (méd 30d)",r1(avgWin(H.daily.ExerciseMinutes,30))+" min","por dia")
-      : kpi("Exercício (méd 30d)","—","<b>ExerciseMinutes</b> não veio neste export");}
-  // PRs recentes (último período) — do treino
-  {const prm={};sess.forEach(s=>s.exercises.forEach(e=>{if(e.top>((prm[e.name]||{}).top||0))prm[e.name]={top:e.top,date:s.date};}));
-   const lastDate=sess.length?sess[sess.length-1].date:null;
-   const recent=Object.keys(prm).filter(n=>lastDate&&(new Date(lastDate)-new Date(prm[n].date))/864e5<=45).length;
-   html+=kpi("PRs (últ. 45d)",recent,recent?"novos recordes":"nenhum novo");}
-  kp.innerHTML=html;a.appendChild(kp);
-
-  // Plano & Ciclo (linha do tempo)
-  const pcard=el("div","card");pcard.style.margin="0 0 14px";
-  const hist=cfg.planHistory||[];const wks=cfg.cycleWeeks||4;
-  const pstart=cfg.planStart||(hist.length?hist[hist.length-1].start:null);
-  let ptxt="<h3 style='margin:0 0 4px'>Plano & Ciclo</h3><div>Ciclo <b>"+esc(cfg.ciclo)+"</b> · Plano <b>"+esc(cfg.plano)+"</b></div>";
-  if(cfg.planMeta&&cfg.planMeta.start){const s0=new Date(cfg.planMeta.start),w0=cfg.planMeta.weeks||52;const e0=new Date(s0.getTime()+w0*7*864e5);const now=new Date();const wkTot=Math.floor((now-s0)/864e5/7)+1;
-    ptxt+="<div class='muted' style='margin-top:2px'>Plano geral: início "+fmtD(cfg.planMeta.start)+" · "+w0+" sem · semana <b>"+wkTot+"</b> · término previsto <b>"+fmtD(e0.toISOString().slice(0,10))+"</b></div>";}
-  if(pstart){const sd=new Date(pstart),now=new Date();const wkNow=Math.floor((now-sd)/864e5/7)+1;const end=new Date(sd.getTime()+wks*7*864e5);const dend=Math.round((end-now)/864e5);
-    ptxt+="<div class='muted' style='margin-top:2px'>Ciclo atual: semana <b>"+wkNow+"</b> de "+wks+" · começou "+fmtD(pstart)+" · término previsto <b>"+fmtD(end.toISOString().slice(0,10))+"</b> "+(dend>=0?"(faltam "+dend+"d)":"<b style='color:var(--warn-tx)'>(estendido "+(-dend)+"d)</b>")+"</div>";}
-  else ptxt+="<div class='muted' style='margin-top:2px'>Defina o início do ciclo para ver semana atual e término.</div>";
-  // histórico de ciclos/trocas
-  if(hist.length){ptxt+="<div style='margin-top:8px'><table style='width:100%;border-collapse:collapse;font-size:13px'><tr class='muted'><td>Ciclo</td><td>Início</td><td>Duração</td><td>Plano / nota</td></tr>";
-    hist.forEach((h,i)=>{const nx=hist[i+1]?new Date(hist[i+1].start):new Date();const dur=Math.round((nx-new Date(h.start))/864e5/7);
-      ptxt+="<tr style='border-top:1px solid var(--border)'><td style='padding:5px 0'><b>"+esc(h.cycle||"")+"</b></td><td>"+fmtD(h.start)+"</td><td>"+dur+" sem"+(hist[i+1]?"":" · atual")+"</td><td class='muted'>"+esc((h.plan||"")+(h.note?" · "+h.note:""))+"</td></tr>";});
-    ptxt+="</table></div>";}
-  pcard.innerHTML=ptxt;
-  const prow=el("div","row");prow.style.marginTop="8px";
-  const di=el("input");di.type="date";di.value=pstart||"";di.style.width="170px";di.onchange=()=>{cfg.planStart=di.value;save(K.cfg,cfg);render();};
-  const wi=el("input");wi.type="number";wi.value=wks;wi.style.width="70px";wi.onchange=()=>{cfg.cycleWeeks=parseInt(wi.value)||4;save(K.cfg,cfg);render();};
-  prow.appendChild(el("span","muted","Início do ciclo:"));prow.appendChild(di);prow.appendChild(el("span","muted","Semanas:"));prow.appendChild(wi);
-  pcard.appendChild(prow);a.appendChild(pcard);
-
-  /* P6.0 — a aba tinha 12 cartões soltos num dashgrid só, sem hierarquia; somar as onze
-     análises daria 23, e 23 gráficos numa página é o mesmo que zero. As quatro seções são as
-     quatro perguntas que a revisão de ciclo faz, nesta ordem. KPIs e Plano & Ciclo ficam ACIMA
-     da primeira: são o cabeçalho da aba, não análise — todo CARD DE ANÁLISE está sob um h2. */
-  const secao=(titulo,pergunta)=>{
-    const h=el("h2",null,esc(titulo)+" <span class='muted' style='font-weight:400'>— "+esc(pergunta)+"</span>");
+  const secao=(titulo,pergunta,grid)=>{
+    const h=el("h2","so-desk",esc(titulo)+" <span class='muted' style='font-weight:400'>— "+esc(pergunta)+"</span>");
     h.style.margin="22px 0 10px";a.appendChild(h);
-    const g=el("div","dashgrid");a.appendChild(g);return g;};
+    const g=el("div",grid===false?null:"dashgrid");if(grid===false)g.style.marginTop="14px";a.appendChild(g);return g;};
+  /* ===== 1 · RESULTADO ===== */
+  const g1=secao("1 · Resultado","o corpo mudou?");
+  g1.appendChild(cardPeso(H,C));
+  g1.appendChild(cardComp(H));
+  /* ===== 2 · ADERÊNCIA ===== */
+  const g2=secao("2 · Aderência","está cumprindo o que o plano pede por semana?");
+  g2.appendChild(cardAderencia(H,sessFail,C));
 
-  // layout de gráficos
-  const chartCard=(title,id,sub)=>{const c=el("div","card");c.style.margin="0";
-    c.innerHTML="<h3 style='margin:0 0 2px'>"+title+"</h3>"+(sub?"<div class='muted' style='font-size:12px;margin-bottom:8px'>"+sub+"</div>":"<div style='height:8px'></div>");
-    const wrap=el("div");wrap.style.cssText="position:relative;height:280px";const cv=el("canvas");cv.id=id;wrap.appendChild(cv);c.appendChild(wrap);return c;};
-  /* v1.4.2 — card no lugar do gráfico quando a série não veio no export. Antes a guarda
-     `if(H.daily.X)` simplesmente não criava o card: ausência indistinguível de "não havia
-     o que mostrar". Aqui a tela diz o que faltou, com o nome da chave. */
-  const chartAusente=(title,key)=>{const c=el("div","card");c.style.margin="0";
-    c.innerHTML="<h3 style='margin:0 0 2px'>"+title+"</h3>"+
-      "<div class='empty' style='height:280px;display:flex;flex-direction:column;justify-content:center;padding:0'>"+
-      "<div class='ic'>📭</div><div>A chave <b>"+esc(key)+"</b> não veio neste <code>apple_health.json</code>.<br>"+
-      "Gere um export novo e recarregue pra ver este gráfico.</div></div>";
-    return c;};
+  if(!sess.length){a.appendChild(el("div","empty",sessFail
+    ?"<div class='ic'>⚠️</div><div>O histórico não pôde ser lido — <b>"+esc(sessFail)+"</b>.<br>Nada foi apagado, e a cópia bruta está preservada. Ver <b>Ajustes → Diagnóstico de dados</b> <u>antes</u> de importar por cima.</div>"
+    :"<div class='ic'>📊</div><div>Sem treinos carregados neste navegador.<br>Vá em <b>Ajustes → ⬆ Importar</b> e carregue seu <b>treino-restore.json</b>.</div>"));
+    ensureChart(()=>buildCharts(sess,H));tipGrade(a);return;}
 
-  /* ===== 1 · ADERÊNCIA ===== */
-  const g1=secao("1 · Aderência","ele foi?");
-  /* v1.17.0 — as duas contagens de frequência deixam o avulso de fora (o volume, não: é série
-     de verdade). Fora da conta não é omitido: o rodapé diz quantos ficaram de fora. */
-  const avs=sess.filter(s=>s.avulso),avL=[...new Set(avs.map(s=>s.day))].sort().join("/");
-  const avNota=c=>{if(avs.length){const n=el("div","muted",avs.length+(avs.length===1?" treino "+esc(avL)+" avulso fora da contagem":" treinos "+esc(avL)+" avulsos fora da contagem"));
-    n.style.marginTop="6px";n.dataset.avulsos=avs.length;c.appendChild(n);}return c;};
-  g1.appendChild(avNota(chartCard("Volume & frequência mensal","cVolFreq","Volume (barras) e nº de sessões (linha)")));
-  /* P6.4 — sex 18 · ter 17 · qua 12 · sáb 12 · seg 10 · qui 10 · dom 2. A segunda-feira, onde o
-     plano põe a abertura da semana, é um dos dias mais fracos de toda a história. Descritivo:
-     sem meta, sem cor de alarme — o P4.10 já age sobre isto na Home. */
-  g1.appendChild(avNota(chartCard("Sessões por dia da semana","cDow","todo o histórico · descritivo, sem meta")));
-
-  /* ===== 2 · EXECUÇÃO ===== */
-  const g2=secao("2 · Execução","o que aconteceu no treino?");
-  g2.appendChild(cardDescanso());
-
-  /* ===== 3 · PROGRESSÃO ===== */
-  const g3=secao("3 · Progressão","está ficando mais forte?");
-  // progressão por exercício
-  const pc=el("div","card");pc.style.margin="0";
+  /* ===== 3 · FORÇA NO CUT ===== */
+  const g3=secao(C?"3 · Força no cut":"3 · Força","manteve a carga?",false);g3.className="p16-forca";
+  const exp=el("div");exp.dataset.cargaTabelas="1";exp.classList.add("so-desk");
+  g3.appendChild(cardCarga(sess,C,exp));
+  const pc=el("div","card so-desk");pc.style.margin="0";
   const names=[...new Set(sess.flatMap(s=>s.exercises.map(e=>e.name)))].sort();
   if(!analProgEx||!names.includes(analProgEx))analProgEx=names[0];
   const sel=el("select");sel.style.marginBottom="8px";names.forEach(n=>{const o=el("option",null,esc(n));o.value=n;if(n===analProgEx)o.selected=true;sel.appendChild(o);});
@@ -3101,56 +3432,102 @@ function renderAnalise(a){
   pc.innerHTML="<h3 style='margin:0 0 6px'>Progressão por exercício</h3>";pc.appendChild(sel);
   const pw=el("div");pw.style.cssText="position:relative;height:240px";const pcv=el("canvas");pcv.id="cProg";pw.appendChild(pcv);pc.appendChild(pw);
   g3.appendChild(pc);
-  g3.appendChild(cardTetoCarga(sess));
-  g3.appendChild(cardVolLetra(sess));
-
-  /* ===== 4 · RESULTADO ===== */
-  const g4=secao("4 · Resultado","o corpo mudou?");
-  const grid=g4;                                  // os cartões do Health vivem todos aqui
-  if(!H){const av=el("div","card","<div class='empty' style='padding:24px 12px'><div class='ic'>📭</div><div>Carregue o <b>apple_health.json</b> (do vault <code>_dados/</code>) pra ver composição corporal e recuperação. Botão no topo da página ↑</div></div>");av.classList.add("full");g4.appendChild(av);}
-  /* v1.22.0 — "Treino × Gordura" (kg·rep × %) saiu: kg·rep mede o aparelho, não o treino. A
-     composição passa a mostrar a massa gorda em kg, que é o que o cut tira, cada massa no seu eixo. */
-  if(H){const cc=(H.daily.BodyFatPercentage&&H.daily.BodyMass_kg)
-      ?chartCard("Massa gorda × massa magra (kg)","cComp","ponto = pesagem · linha = média de 28 dias · cada uma no seu eixo · meta de magra tracejada · massa gorda = peso × % do mesmo dia")
-      :chartAusente("Massa gorda × massa magra (kg)",H.daily.BodyMass_kg?"BodyFatPercentage":"BodyMass_kg");
-    cc.classList.add("full");grid.appendChild(cc);}
-  if(H){
-    /* P1.8 — o rótulo nomeia FONTE e FILTRO, nunca virtude. "Cardio" afirmava que o que
-       estava ali era treino; contava 834 min de caminhada de deslocamento em agosto (FC
-       média 100) e marcava 1.030 min contra uma meta de 216. O título carrega o próprio
-       critério: não consegue mentir sem que mudar a mentira exija mudar o título. */
-    const cardioSub="sessões do Apple Watch com FC média ≥ "+FC_ESFORCO+" bpm · exclui deslocamento a pé e de bike";
-    grid.appendChild((H.workouts&&H.workouts.length)
-      ? chartCard("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","cCardio",cardioSub)
-      : chartAusente("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","workouts"));
-    /* "meta 8.000/dia" saiu: 8k é referência geral de saúde, não está no plano do vault,
-       e ele anda 13,6 mil. Meta que ninguém decidiu é o 216 do cardio em escala menor. */
-    grid.appendChild(H.daily.Steps
-      ? chartCard("Passos (méd/dia por mês)","cSteps","referência 8.000/dia (geral — o plano não tem meta de passos)")
-      : chartAusente("Passos (méd/dia por mês)","Steps"));
-    grid.appendChild(H.daily.ExerciseMinutes
-      ? chartCard("Minutos de exercício (méd/dia por mês)","cExerc","anéis do Watch")
-      : chartAusente("Minutos de exercício (méd/dia por mês)","ExerciseMinutes"));
-    grid.appendChild(chartCard("Recuperação (FC repouso × HRV)","cRec","bpm e ms"));
-    grid.appendChild(chartCard("VO2 Max","cVO2",""));
-    grid.appendChild(chartCard("Sono (méd h/noite por mês)","cSleep","* soma de intervalos — direção confiável, valor absoluto pode inflar"));
-    grid.appendChild(cardDefasagem(H));}
-  // PRs — quando bateu cada recorde (ordenado por data, recentes destacados)
+  // as tabelas de antes, sem mudança, atrás de "Mostrar os 40 e os 45"
+  exp.style.marginTop="14px";
+  const tg=el("div","dashgrid");tg.appendChild(cardTetoCarga(sess));
   const prc=el("div","card");prc.style.margin="0";prc.classList.add("full");
-  const prm={};sess.forEach(s=>s.exercises.forEach(e=>{if(e.top>((prm[e.name]||{}).top||0))prm[e.name]={top:e.top,date:s.date};}));
-  const lastDate=sess.length?sess[sess.length-1].date:null;
-  const rows=Object.keys(prm).map(n=>({n,top:prm[n].top,date:prm[n].date}))
-    .sort((x,y)=>x.date<y.date?1:-1); // mais recente primeiro
+  const prm=prMapa(sess);const lastDate=sess[sess.length-1].date;
+  const rows=Object.keys(prm).map(n=>({n,top:prm[n].top,date:prm[n].date})).sort((x,y)=>x.date<y.date?1:-1);
   let prh="<div class='row' style='justify-content:space-between'><h3 style='margin:0'>Recordes (PR) — quando bati</h3><span class='muted' style='font-size:12px'>🟢 = PR nos últimos 45 dias</span></div>"+
     "<table style='width:100%;border-collapse:collapse;font-size:14px;margin-top:6px'>";
   rows.forEach(r=>{const isRecent=lastDate&&(new Date(lastDate)-new Date(r.date))/864e5<=45;
     prh+="<tr style='border-top:1px solid var(--border)'><td style='padding:7px 0'>"+(isRecent?"🟢 ":"")+esc(r.n)+"</td><td style='text-align:right;font-weight:700"+(isRecent?";color:var(--accent-tx)":"")+"'>"+r.top+" kg</td><td style='text-align:right;color:var(--muted);padding-left:10px;white-space:nowrap'>"+fmtD(r.date)+"</td></tr>";});
-  prh+="</table>";prc.innerHTML=prh;g3.appendChild(prc);
+  prh+="</table>";prc.innerHTML=prh;tg.appendChild(prc);exp.appendChild(tg);a.appendChild(exp);
+
+  /* ===== MOSTRAR TUDO (pergunta 10: 13 blocos recolhidos; pergunta 12: começa fechado) ===== */
+  const hm=el("h2",null,"Mostrar tudo <span class='muted' style='font-weight:400'>— recolhido, começa fechado</span>");hm.style.margin="26px 0 10px";a.appendChild(hm);
+  const grupo=(id,tit,sub,montar)=>{const b=el("button","grp");b.dataset.grp=id;const corpo=el("div","grp-corpo");corpo.dataset.grpCorpo=id;
+    const pint=()=>{const ab=!!analAbertos[id];b.setAttribute("aria-expanded",ab?"true":"false");
+      b.innerHTML="<div><div style='font-weight:650'>"+tit+"</div><div class='gs'>"+sub+"</div></div><span class='ga'>"+(ab?"fechar":"abrir")+"</span>";corpo.style.display=ab?"":"none";};
+    montar(corpo);pint();
+    b.onclick=()=>{analAbertos[id]=!analAbertos[id];pint();if(analAbertos[id])charts.forEach(ch=>{try{if(corpo.contains(ch.canvas))ch.resize();}catch(e){}});};
+    a.appendChild(b);a.appendChild(corpo);};
+  const kpi=(l,v,s)=>"<div class='card' style='margin:0;padding:13px'><div class='muted' style='font-size:10px;text-transform:uppercase;letter-spacing:.5px'>"+l+"</div><div style='font-size:21px;font-weight:750;margin-top:2px'>"+v+"</div>"+(s?"<div class='muted' style='font-size:12px;margin-top:1px'>"+s+"</div>":"")+"</div>";
+  const kRow=html=>{const k=el("div");k.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px";k.innerHTML=html;return k;};
+  const chartCard=(title,id,sub)=>{const c=el("div","card");c.style.margin="0";
+    c.innerHTML="<h3 style='margin:0 0 2px'>"+title+"</h3>"+(sub?"<div class='muted' style='font-size:12px;margin-bottom:8px'>"+sub+"</div>":"<div style='height:8px'></div>");
+    const wrap=el("div");wrap.style.cssText="position:relative;height:280px";const cv=el("canvas");cv.id=id;wrap.appendChild(cv);c.appendChild(wrap);return c;};
+  /* v1.4.2 — card no lugar do gráfico quando a série não veio no export: a tela diz o que faltou */
+  const chartAusente=(title,key)=>{const c=el("div","card");c.style.margin="0";
+    c.innerHTML="<h3 style='margin:0 0 2px'>"+title+"</h3>"+
+      "<div class='empty' style='height:280px;display:flex;flex-direction:column;justify-content:center;padding:0'>"+
+      "<div class='ic'>📭</div><div>A chave <b>"+esc(key)+"</b> não veio neste <code>apple_health.json</code>.<br>"+
+      "Gere um export novo e recarregue pra ver este gráfico.</div></div>";
+    return c;};
+  grupo("treino","Treino (4)","Volume & frequência mensal · Sessões por dia da semana · Volume por letra · Distribuição de descanso",corpo=>{
+    const last56=sess.filter(s=>!s.avulso&&(new Date(sess[sess.length-1].date)-new Date(s.date))/864e5<=56).length;   // v1.17.0: frequência sem avulso
+    corpo.appendChild(kRow(kpi("Sessões",sess.length,"última "+fmtD(sess[sess.length-1].date))+kpi("Freq. (8 sem)",(last56/8).toFixed(1)+"/sem","")));
+    const g=el("div","dashgrid");corpo.appendChild(g);
+    /* v1.17.0 — as duas contagens de frequência deixam o avulso de fora; o rodapé diz quantos */
+    const avs=sess.filter(s=>s.avulso),avL=[...new Set(avs.map(s=>s.day))].sort().join("/");
+    const avNota=c=>{if(avs.length){const n=el("div","muted",avs.length+(avs.length===1?" treino "+esc(avL)+" avulso fora da contagem":" treinos "+esc(avL)+" avulsos fora da contagem"));
+      n.style.marginTop="6px";n.dataset.avulsos=avs.length;c.appendChild(n);}return c;};
+    g.appendChild(avNota(chartCard("Volume & frequência mensal","cVolFreq","Volume (barras) e nº de sessões (linha)")));
+    g.appendChild(avNota(chartCard("Sessões por dia da semana","cDow","todo o histórico · descritivo, sem meta")));
+    g.appendChild(cardVolLetra(sess));
+    g.appendChild(cardDescanso());});
+  grupo("saude","Saúde (7)","Esforço (FC ≥ "+FC_ESFORCO+") · Passos por mês · Minutos de exercício · Recuperação (FC × HRV) · VO2 Max · Sono · Treino × peso (defasagem) — e os KPIs de VO2, FC, HRV, passos e exercício",corpo=>{
+    if(!H){corpo.appendChild(el("div","card","<div class='empty' style='padding:24px 12px'><div class='ic'>📭</div><div>Carregue o <b>apple_health.json</b> (do vault <code>_dados/</code>) pra ver recuperação e atividade. Botão no topo da página ↑</div></div>"));return;}
+    let kh=(cutC?"":(H.daily.ActiveEnergy_kcal?kpi("Calorias ativas (méd 30d)",nf(avgWin(H.daily.ActiveEnergy_kcal,30)),"kcal/dia"):kpi("Calorias ativas (méd 30d)","—","<b>ActiveEnergy_kcal</b> não veio neste export")))
+      +kpi("VO2 Max",r1(latestVal(H.daily.VO2Max||{})&&latestVal(H.daily.VO2Max).v),"")
+      +kpi("FC rep (30d)",r1(avgWin(H.daily.RestingHeartRate_bpm,30))+" bpm","")
+      +kpi("HRV (30d)",r1(avgWin(H.daily.HRV_SDNN_ms,30))+" ms","");
+    kh+=H.daily.Steps?kpi("Passos (méd 30d)",Math.round(avgWin(H.daily.Steps,30)||0).toLocaleString("pt-BR"),"por dia"):kpi("Passos (méd 30d)","—","<b>Steps</b> não veio neste export");
+    kh+=H.daily.ExerciseMinutes?kpi("Exercício (méd 30d)",r1(avgWin(H.daily.ExerciseMinutes,30))+" min","por dia"):kpi("Exercício (méd 30d)","—","<b>ExerciseMinutes</b> não veio neste export");
+    corpo.appendChild(kRow(kh));
+    const grid=el("div","dashgrid");corpo.appendChild(grid);
+    /* P1.8 — o rótulo nomeia FONTE e FILTRO, nunca virtude */
+    const cardioSub="sessões do Apple Watch com FC média ≥ "+FC_ESFORCO+" bpm · exclui deslocamento a pé e de bike";
+    grid.appendChild((H.workouts&&H.workouts.length)?chartCard("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","cCardio",cardioSub):chartAusente("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","workouts"));
+    grid.appendChild(H.daily.Steps?chartCard("Passos (méd/dia por mês)","cSteps","referência 8.000/dia (geral — o plano não tem meta de passos)"):chartAusente("Passos (méd/dia por mês)","Steps"));
+    grid.appendChild(H.daily.ExerciseMinutes?chartCard("Minutos de exercício (méd/dia por mês)","cExerc","anéis do Watch"):chartAusente("Minutos de exercício (méd/dia por mês)","ExerciseMinutes"));
+    grid.appendChild(chartCard("Recuperação (FC repouso × HRV)","cRec","bpm e ms"));
+    grid.appendChild(chartCard("VO2 Max","cVO2",""));
+    grid.appendChild(chartCard("Sono (méd h/noite por mês)","cSleep","* soma de intervalos — direção confiável, valor absoluto pode inflar"));
+    grid.appendChild(cardDefasagem(H));});
+  // Plano & Ciclo (linha do tempo) — sem mudança, recolhido
+  const hist=cfg.planHistory||[];
+  grupo("plano","Plano & Ciclo",(hist.length?"histórico dos "+hist.length+" ciclos ("+esc(hist[0].cycle||"")+" "+ddmm(hist[0].start)+" → "+esc(hist[hist.length-1].cycle||"")+" "+ddmm(hist[hist.length-1].start)+") · ":"")+"início do ciclo e semanas (editar aqui é sobrescrito pelo próximo import)",corpo=>{
+    const pcard=el("div","card");pcard.style.margin="0";
+    const wks=cfg.cycleWeeks||4;
+    const pstart=cfg.planStart||(hist.length?hist[hist.length-1].start:null);
+    let ptxt="<h3 style='margin:0 0 4px'>Plano & Ciclo</h3><div>Ciclo <b>"+esc(cfg.ciclo)+"</b> · Plano <b>"+esc(cfg.plano)+"</b></div>";
+    if(cfg.planMeta&&cfg.planMeta.start){const s0=new Date(cfg.planMeta.start),w0=cfg.planMeta.weeks||52;const e0=new Date(s0.getTime()+w0*7*864e5);const now=new Date();const wkTot=Math.floor((now-s0)/864e5/7)+1;
+      ptxt+="<div class='muted' style='margin-top:2px'>Plano geral: início "+fmtD(cfg.planMeta.start)+" · "+w0+" sem · semana <b>"+wkTot+"</b> · término previsto <b>"+fmtD(e0.toISOString().slice(0,10))+"</b></div>";}
+    if(pstart){const sd=new Date(pstart),now=new Date();const wkNow=Math.floor((now-sd)/864e5/7)+1;const end=new Date(sd.getTime()+wks*7*864e5);const dend=Math.round((end-now)/864e5);
+      ptxt+="<div class='muted' style='margin-top:2px'>Ciclo atual: semana <b>"+wkNow+"</b> de "+wks+" · começou "+fmtD(pstart)+" · término previsto <b>"+fmtD(end.toISOString().slice(0,10))+"</b> "+(dend>=0?"(faltam "+dend+"d)":"<b style='color:var(--warn-tx)'>(estendido "+(-dend)+"d)</b>")+"</div>";}
+    else ptxt+="<div class='muted' style='margin-top:2px'>Defina o início do ciclo para ver semana atual e término.</div>";
+    if(hist.length){ptxt+="<div style='margin-top:8px'><table style='width:100%;border-collapse:collapse;font-size:13px'><tr class='muted'><td>Ciclo</td><td>Início</td><td>Duração</td><td>Plano / nota</td></tr>";
+      hist.forEach((h,i)=>{const nx=hist[i+1]?new Date(hist[i+1].start):new Date();const dur=Math.round((nx-new Date(h.start))/864e5/7);
+        ptxt+="<tr style='border-top:1px solid var(--border)'><td style='padding:5px 0'><b>"+esc(h.cycle||"")+"</b></td><td>"+fmtD(h.start)+"</td><td>"+dur+" sem"+(hist[i+1]?"":" · atual")+"</td><td class='muted'>"+esc((h.plan||"")+(h.note?" · "+h.note:""))+"</td></tr>";});
+      ptxt+="</table></div>";}
+    pcard.innerHTML=ptxt;
+    const prow=el("div","row");prow.style.marginTop="8px";
+    const di=el("input");di.type="date";di.value=pstart||"";di.style.width="170px";di.onchange=()=>{cfg.planStart=di.value;save(K.cfg,cfg);render();};
+    const wi=el("input");wi.type="number";wi.value=wks;wi.style.width="70px";wi.onchange=()=>{cfg.cycleWeeks=parseInt(wi.value)||4;save(K.cfg,cfg);render();};
+    prow.appendChild(el("span","muted","Início do ciclo:"));prow.appendChild(di);prow.appendChild(el("span","muted","Semanas:"));prow.appendChild(wi);
+    pcard.appendChild(prow);corpo.appendChild(pcard);});
+  const nf2=el("div","muted","Dentro de cada grupo os cartões são os de antes, sem mudança. Abrir um grupo não grava nada: a aba sempre começa fechada.");nf2.style.cssText="font-size:12px;margin:4px 0 0";a.appendChild(nf2);
   a.appendChild(el("div",null,"<div style='height:40px'></div>"));
 
   // renderiza gráficos
   ensureChart(()=>buildCharts(sess,H));
+  tipGrade(a);
 }
+/* tooltip das células da grade (c): mesmo contrato dos gráficos; a tabela inteira fica "quente" */
+function tipGrade(a){a.querySelectorAll(".adg table").forEach(tb=>tb.querySelectorAll("td[data-tip]").forEach(td=>{
+  const achar=()=>{const r=td.getBoundingClientRect();return {chave:td.dataset.k,linhas:td.dataset.tip.split("\n"),x:r.left+r.width/2,y:r.top};};
+  tipLiga(td,achar,tb);}));}
 /* P6.7 — a pergunta era "volume por grupo muscular", e o app NÃO SABE o que é quadríceps:
    zero ocorrências de grupo muscular no arquivo. O `muscles` do treinos.json vem do Python
    lendo as notas do vault e está sujo (37 exercícios marcados "Tipo: Exercício Físico",
@@ -3250,13 +3627,7 @@ function paresDefasagem(bm){
 function cardTetoCarga(sess){
   const c=el("div","card");c.style.margin="0";c.classList.add("full");
   const falhou=readFailed(K.sess);
-  const m={};
-  sess.forEach(s=>s.exercises.forEach(e=>{
-    if(!(e.top>0))return;                       // sem carga não há teto: peso corporal fica fora
-    const o=m[e.name]||(m[e.name]={teto:0,ultima:0,quando:null,n:0});
-    o.n++;if(e.top>o.teto)o.teto=e.top;
-    o.ultima=e.top;o.quando=s.date;             // sess vem ordenado por data crescente
-  }));
+  const m=tetoMapa(sess);                       // v1.28.0: a mesma conta do cartão Carga no cut
   const nomes=Object.keys(m);
   const medidos=nomes.filter(n=>m[n].n>=2);     // uma sessão só: não há distância a medir
   const unicos=nomes.length-medidos.length;
@@ -3358,6 +3729,55 @@ function mesIncompleto(mes,ate){                       // "2026-09" vs "2026-09-
   if(!ate||!mes||ate.slice(0,7)!==mes)return false;
   const p=mes.split("-"),ultimo=new Date(+p[0],+p[1],0).getDate();
   return +ate.slice(8,10)<ultimo;}
+/* v1.28.0 — P16: os gráficos (a) e (b). Legenda é HTML (no cartão), por isso a do Chart.js some aqui. */
+function buildP16(GREEN,BLUE,WARN){
+  const cs=getComputedStyle(document.body);
+  const TX=cs.getPropertyValue("--text").trim()||"#e6edf3",SF=cs.getPropertyValue("--surface").trim()||"#141b24",MU=cs.getPropertyValue("--muted").trim()||"#8b97a6";
+  const novo=(id,cfg,tip)=>{const cv=document.getElementById(id);if(!cv)return null;const ch=new Chart(cv.getContext("2d"),cfg);charts.push(ch);tipGrafico(ch,tip);return ch;};
+  const r2=v=>v==null?null:Math.round(v*100)/100;
+  const eixoX=(labels,max)=>({ticks:{maxTicksLimit:max||8,autoSkip:true,maxRotation:0,callback:function(v){return ddmm(labels[v]);}},grid:{display:false}});
+  const P=p16Plots.a;
+  if(P){
+    const marcas={id:"p16Marcas",afterDatasetsDraw(ch){const {ctx,chartArea:a,scales:{x}}=ch;ctx.save();ctx.font="11px -apple-system,sans-serif";
+      const ocup=[];   // rótulos que se cruzariam (checkpoint e hoje a 4 dias) descem uma linha
+      P.marcos.forEach(m=>{const k=P.labels.indexOf(m.d);if(k<0)return;const X=x.getPixelForValue(k);ctx.strokeStyle=m.cor||MU;ctx.lineWidth=1.5;ctx.setLineDash(m.tracejado?[3,3]:[]);
+        ctx.beginPath();ctx.moveTo(X,a.top);ctx.lineTo(X,a.bottom);ctx.stroke();ctx.fillStyle=m.cor||MU;const tw=ctx.measureText(m.t).width;
+        const x0=X+4+tw>a.right?X-4-tw:X+4;let y=a.top+10;while(ocup.some(o=>o.y===y&&x0<o.x1+6&&x0+tw>o.x0-6))y+=12;ocup.push({x0:x0,x1:x0+tw,y:y});ctx.fillText(m.t,x0,y);});
+      ctx.restore();}};
+    novo("cPeso",{type:"line",data:{labels:P.labels,datasets:[
+      {label:"pesagem",data:P.pts.map(r2),showLine:false,pointRadius:3,pointHoverRadius:5,borderColor:TX,backgroundColor:TX},
+      {label:"média de 7 dias",data:P.m7.map(r2),borderColor:TX,borderWidth:2,pointRadius:0,tension:0,spanGaps:false},
+      ...(P.faixa?[{label:"_parado",data:P.top.map(r2),borderColor:"rgba(34,197,94,.55)",borderWidth:1,pointRadius:0,spanGaps:false,fill:false},
+        {label:"_plano",data:P.bot.map(r2),borderColor:GREEN,borderDash:[6,5],borderWidth:2,pointRadius:0,spanGaps:false,fill:"-1",backgroundColor:"rgba(34,197,94,.16)"}]:[])
+    ]},options:{maintainAspectRatio:false,animation:false,layout:{padding:{top:16,right:8}},plugins:{legend:{display:false}},
+      scales:{x:eixoX(P.labels),y:{ticks:{color:MU},title:{display:true,text:"kg",color:MU}}}},plugins:[marcas]},
+      {texto:P.texto,nome:"Peso: pesagens, média de 7 dias e ritmo do plano"});}
+  const B=p16Plots.b;
+  if(B){
+    const yFixo={afterFit(sc){sc.width=46;}};
+    const painel=(id,S,cor,nome)=>{if(!S)return;novo(id,{type:"line",data:{labels:B.labels,datasets:[
+        {label:"leitura",data:S.pts.map(r2),showLine:false,pointRadius:3,borderColor:cor,borderWidth:1.5,backgroundColor:S.vaz.map(v=>v?SF:cor)},
+        {label:"média 28 d",data:S.med.map(r2),borderColor:cor,borderWidth:2,pointRadius:0,tension:.25,spanGaps:21}
+      ]},options:{maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},
+        scales:{x:eixoX(B.labels,13),y:Object.assign({ticks:{color:MU,maxTicksLimit:4}},yFixo)}}},{texto:S.texto,nome:nome});};
+    painel("cCompG",B.G,WARN,"Massa gorda (kg), média de 28 dias");
+    painel("cCompM",B.M,BLUE,"Massa magra (kg), média de 28 dias");
+    if(B.G){
+      const rot={id:"p16Barras",afterDatasetsDraw(ch){const {ctx,scales:{x,y}}=ch;const meta=ch.getDatasetMeta(0);ctx.save();ctx.font="10px -apple-system,sans-serif";ctx.textAlign="center";
+        B.barras.forEach((b,i)=>{const X=x.getPixelForValue(i);
+          if(b){const el2=meta.data[i];if(!el2)return;ctx.fillStyle=TX;const Y=b.v>=0?el2.y-4:el2.y+12;ctx.fillText(sgn(b.v,""),X,Y);}
+          else if(i>0){ctx.fillStyle=MU;ctx.fillText(B.cont[i]?"sem mês anterior":"sem pesagem",X,y.getPixelForValue(0)-5);}});
+        ctx.restore();}};
+      const cor=(b,i)=>{if(!b)return "transparent";const base=b.v>=0?"245,158,11":"34,197,94";return B.meses[i]===B.emCurso?"rgba("+base+",.35)":"rgb("+base+")";};
+      novo("cCompD",{type:"bar",data:{labels:B.meses,datasets:[{label:"Δ massa gorda (kg)",data:B.barras.map(b=>b?r2(b.v):null),
+          backgroundColor:B.barras.map((b,i)=>b&&b.fraca?"transparent":cor(b,i)),borderColor:B.barras.map((b,i)=>b?(b.v>=0?WARN:GREEN):"transparent"),
+          borderWidth:B.barras.map(b=>b&&b.fraca?1.5:0)}]},
+        options:{maintainAspectRatio:false,animation:false,layout:{padding:{top:14}},plugins:{legend:{display:false}},
+          scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:0,callback:function(v){return [mesRotulo(B.meses[v]),B.cont[v]+" pes."];}}},
+                  y:Object.assign({ticks:{color:MU,maxTicksLimit:5},grid:{color:ctx=>ctx.tick&&ctx.tick.value===0?MU:undefined}},yFixo)}},plugins:[rot]},
+        {texto:B.textoBarra,nome:"Variação mensal da massa gorda"});}
+  }
+}
 function buildCharts(sess,H){
   if(!window.Chart)return;
   const cs=getComputedStyle(document.body);
@@ -3369,42 +3789,27 @@ function buildCharts(sess,H){
   const mlabel=s=>{const p=String(s).split("-");return p.length<2?s:((MES[(+p[1])-1]||p[1])+"/"+p[0].slice(2));};
   if(Chart.defaults.scales&&Chart.defaults.scales.category){Chart.defaults.scales.category.ticks=Object.assign({},Chart.defaults.scales.category.ticks,{callback:function(v){return mlabel(this.getLabelForValue(v));}});}
   const GREEN="#22c55e",BLUE="#3b82f6",WARN="#f59e0b",RED="#ef4444";
-  const G=goals();
-  buildCutChart();                                  // v1.22.0: o painel do cut, quando existe
-  const noBandLegend={legend:{labels:{filter:it=>!(it.text||"").startsWith("_")}},tooltip:{filter:it=>!((it.dataset.label||"").startsWith("_"))}};
+  /* v1.28.0 — P16: legenda sempre visível e só de leitura (pergunta 14); o tooltip do Chart.js
+     sai e entra o da Análise (600 ms / quente / 160 ms; toque fixa — perguntas 13 e 15) */
+  Chart.defaults.plugins.legend.display=true;
+  Chart.defaults.plugins.legend.onClick=function(){};
+  Chart.defaults.plugins.tooltip.enabled=false;
+  buildP16(GREEN,BLUE,WARN);
   const band=(ks,lo,hi,color,axis)=>[
     {label:"_hi",data:ks.map(()=>hi),yAxisID:axis,borderColor:color,borderDash:[5,4],borderWidth:1,pointRadius:0,fill:false},
     {label:"_lo",data:ks.map(()=>lo),yAxisID:axis,borderColor:color,borderDash:[5,4],borderWidth:1,pointRadius:0,fill:"-1",backgroundColor:color.replace(")",",.10)").replace("rgb","rgba")}
   ];
-  const mk=(id,cfg)=>{const cv=document.getElementById(id);if(!cv)return;charts.push(new Chart(cv.getContext("2d"),cfg));};
+  const mk=(id,cfg,tip)=>{const cv=document.getElementById(id);if(!cv)return;const ch=new Chart(cv.getContext("2d"),cfg);charts.push(ch);
+    const h3=cv.closest(".card")&&cv.closest(".card").querySelector("h3");tipGrafico(ch,Object.assign({nome:h3?h3.textContent:id},tip||{}));};
   const line=(d,color,axis,fill)=>({label:d.label,data:d.data,borderColor:color,backgroundColor:fill||color,yAxisID:axis||"y",tension:.25,pointRadius:d.data.length>40?0:2,borderWidth:2,spanGaps:true});
   // treino mensal
   const vol={},cnt={};sess.forEach(s=>{const y=s.date.slice(0,7);vol[y]=(vol[y]||0)+s.vol;if(!s.avulso)cnt[y]=(cnt[y]||0)+1;});   // v1.17.0: a linha Sessões não conta avulso; o volume conta
   const tmonths=Object.keys(vol).sort();
 
   if(H){
-    const bm=H.daily.BodyMass_kg||{},bf=bfPct(H.daily.BodyFatPercentage),lm=H.daily.LeanBodyMass_kg||{};
-    /* v1.22.0 — massa gorda (kg) × massa magra (kg), eixos próprios; ponto = pesagem, linha =
-       média de 28 dias (a mesma janela dos KPIs). Só dias com peso E % viram massa gorda. */
-    const mg=massaGorda(bm,bf);
-    const ks=[...new Set([...Object.keys(mg),...Object.keys(lm)])].sort().filter(k=>k>="2025-01-01");
-    const tend=m=>ks.map(k=>m[k]==null?null:(t=>t&&Math.round(t.media*100)/100)(janelaTend(m,k)));
-    mk("cComp",{type:"line",data:{labels:ks,datasets:[
-      {label:"Massa gorda (kg)",data:ks.map(k=>mg[k]==null?null:Math.round(mg[k]*100)/100),yAxisID:"y",showLine:false,pointRadius:2.5,borderColor:WARN,backgroundColor:WARN},
-      {label:"Massa gorda · média 28 d",data:tend(mg),yAxisID:"y",borderColor:WARN,backgroundColor:WARN,pointRadius:0,borderWidth:2,tension:.25,spanGaps:true},
-      {label:"Massa magra (kg)",data:ks.map(k=>lm[k]??null),yAxisID:"y1",showLine:false,pointRadius:2.5,borderColor:BLUE,backgroundColor:BLUE},
-      {label:"Massa magra · média 28 d",data:tend(lm),yAxisID:"y1",borderColor:BLUE,backgroundColor:BLUE,pointRadius:0,borderWidth:2,tension:.25,spanGaps:true},
-      {label:"_meta magra",data:ks.map(()=>G.lean),yAxisID:"y1",borderColor:BLUE,borderDash:[5,4],borderWidth:1,pointRadius:0,fill:false},
-    ]},options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:noBandLegend,scales:{
-      y:{position:"left",title:{display:true,text:"massa gorda (kg)"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"massa magra (kg) · meta ≥"+G.lean}},
-      x:{ticks:{maxTicksLimit:12}}}}});
-
-    mk("cRec",{type:"line",data:{labels:Object.keys(H.daily.RestingHeartRate_bpm||{}).sort().filter(k=>k>="2025-11-01"),datasets:[
-      line({label:"FC repouso (bpm)",data:Object.keys(H.daily.RestingHeartRate_bpm||{}).sort().filter(k=>k>="2025-11-01").map(k=>H.daily.RestingHeartRate_bpm[k])},RED,"y"),
-    ]},options:{maintainAspectRatio:false,scales:{x:{ticks:{maxTicksLimit:10}}}}});
+    /* v1.28.0 — o cComp (dois eixos Y) virou o (b) da P16, em painéis empilhados: buildP16 */
     // HRV as second chart dataset overlaid: rebuild cRec with both aligned by union
     const rk=[...new Set([...Object.keys(H.daily.RestingHeartRate_bpm||{}),...Object.keys(H.daily.HRV_SDNN_ms||{})])].sort().filter(k=>k>="2025-11-01");
-    charts.pop().destroy();
     mk("cRec",{type:"line",data:{labels:rk,datasets:[
       line({label:"FC repouso (bpm)",data:rk.map(k=>(H.daily.RestingHeartRate_bpm||{})[k]??null)},RED,"y"),
       line({label:"HRV SDNN (ms)",data:rk.map(k=>(H.daily.HRV_SDNN_ms||{})[k]??null)},BLUE,"y1"),
@@ -3476,7 +3881,7 @@ function buildCharts(sess,H){
      dc[(wd+6)%7]++;});                                    // 0=seg
    mk("cDow",{type:"bar",data:{labels:["seg","ter","qua","qui","sex","sáb","dom"],
      datasets:[{label:"sessões",data:dc,backgroundColor:"rgba(34,197,94,.5)"}]},
-     options:{maintainAspectRatio:false,plugins:{legend:{display:false}},
+     options:{maintainAspectRatio:false,
        scales:{y:{min:0,ticks:{precision:0},title:{display:true,text:"nº de sessões"}}}}});}
 
   /* P6.3 — duas populações no mesmo eixo: antes e desde o alarme. A faixa da mediana e a do
@@ -3909,13 +4314,18 @@ function doImport(){
    continua em showMarkdown(), como cópia pra área de transferência. */
 
 /* ============ VERSÃO ============ */
-const APP_VERSION="1.27.0";
-const APP_RELEASED="2026-10-07";
+const APP_VERSION="1.28.0";
+const APP_RELEASED="2026-10-22";
 /* Versionamento semântico MAJOR.MINOR.PATCH
    MAJOR = muda o formato dos dados (backup/restore incompatível)
    MINOR = funcionalidade nova, dados compatíveis
    PATCH = correção sem mudar comportamento                        */
 const APP_CHANGELOG=[
+ {v:"1.28.0",d:"2026-10-22",c:[
+   "Análise reorganizada para acompanhar a gordura: no topo, o painel do cut com o cartão Gordura (massa gorda em média de 28 dias e a direção em palavras — caindo, subindo, parado ou indefinida), depois 4 KPIs do corpo (peso em média de 7 dias, gordura, massa gorda e massa magra em média de 28 dias, sem seta e sem meta)",
+   "1 · Resultado: (a) peso com cada pesagem, a média de 7 dias (só com 2+ pesagens) e a faixa entre ficar parado e o ritmo do plano; (b) massa gorda e massa magra em painéis empilhados, com barras da variação mensal da gordura (vazadas quando um mês tem menos de 4 pesagens)",
+   "2 · Aderência: grade de 12 semanas com treinos e pesagens contra o piso, passos como contexto e a comida como ausência declarada. 3 · Força no cut: 'Carga no cut' junta teto e recordes — só os abaixo do teto e os recordes de 45 dias; as tabelas inteiras atrás de um botão",
+   "Os outros 13 blocos (gráficos de treino, de saúde e Plano & Ciclo) ficam em 'Mostrar tudo', sempre fechado. Sai só o KPI Volume total. Todo gráfico tem legenda sempre visível (clicar não esconde série) e rótulo com data, valor e o motivo quando falta dado: no desktop abre depois de 600 ms parado; no celular, um toque fixa e outro toque fecha"]},
  {v:"1.27.0",d:"2026-10-07",c:[
    "Desktop (tela ≥ 900 px): a barra de abas vira menu lateral fixo, com o ciclo e o plano no topo; a aba de treino continua marcando Treinar",
    "Home do desktop em duas colunas: à esquerda o próximo treino com a lista inteira de exercícios (na ordem em que a sessão abre) e o total de séries, e os outros treinos em cards com 'Começar X'; à direita Esta semana, Saúde e os 4 treinos recentes",
