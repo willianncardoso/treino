@@ -303,6 +303,23 @@ body.light select.hchip.todos{color:#1d4ed8}
 .ex-pend .u{min-width:0;flex:1}
 .ex-pend .u .nm{display:block}
 .ex-pend .chev{color:var(--muted);font-size:20px;flex:0 0 auto}
+/* v1.29.0 — P18 Próxima carga: aviso no exercício aberto, chip na lista, pergunta do limite de reps */
+.pcbox{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+.pcbox.a{border:2px solid var(--accent-tx)}
+.pcbox.w{border:2px solid var(--warn-tx)}
+.pcbox.d{border:2px solid var(--danger-tx)}
+.pcbox .pt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:20px;font-weight:750;line-height:1.25}
+.pcbox.o .pt{font-size:15px;font-weight:650}
+.pcbox .ps{font-size:12px;margin-top:3px;line-height:1.35}
+.pc-chip{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;flex:0 0 auto;line-height:1.3}
+.pc-chip.a{background:rgba(34,197,94,.16);color:var(--accent-tx)}
+.pc-chip.w{background:rgba(245,158,11,.18);color:var(--warn-tx)}
+.pc-chip.d{background:rgba(239,68,68,.14);color:var(--danger-tx)}
+.pc-chip.o{border:1px solid var(--border);color:var(--muted);font-weight:600}
+.repsq{border:2px solid var(--warn-tx);border-radius:10px;padding:10px 12px;margin-top:4px}
+.repsq .rq{font-weight:650;font-size:15px;margin-bottom:8px}
+.repsq .row button{flex:1;min-height:44px}
+.repsq .rh{font-size:11px;margin-top:6px}
 .ex .chips{margin-top:5px}
 .ex .chips .tag{margin:0 6px 0 0;font-size:11px;padding:2px 8px}
 .lastbox .lh{display:flex;align-items:center;gap:8px}
@@ -597,9 +614,40 @@ function aparaNomes(lista,campo){
 aparaNomes(Object.values(templates),"ex");        // a fonte: template sujo suja toda sessão nova
 aparaNomes(sessions,"exercises");                  // o legado já gravado
 aparaNomes(active?[active]:[],"exercises");        // sessão em andamento nascida de template sujo
+/* ---------- v1.29.0 (P18): apelido de nome — cfg.apelidos = {"nome antigo": "nome novo"} ----------
+   Mesmo contrato do aparaNomes: troca só a cópia em memória, na leitura; o disco recebe o nome novo no
+   próximo salvamento normal (finishSession/import), que já tem prova de releitura. Um passo só (sem
+   cadeia). Sessão que já tem os DOIS nomes não é tocada — juntaria dois exercícios num só — e isso é
+   contado e dito no Diagnóstico, nunca resolvido calado. O recolher_treino.py aplica o mesmo cfg. */
+const apelidados={n:0,pares:{},conflitos:[]};
+function apelidosCfg(){
+  const a=cfg&&cfg.apelidos,o={};
+  if(!a||typeof a!=="object"||Array.isArray(a))return o;
+  Object.keys(a).forEach(k=>{const de=trimNome(k),para=trimNome(a[k]);if(de&&para&&de!==para)o[de]=para;});
+  return o;
+}
+function aplicaApelidos(lista,campo,ondeConflito){
+  const A=apelidosCfg();if(!Object.keys(A).length)return;
+  (Array.isArray(lista)?lista:[]).forEach(o=>{
+    const exs=(o&&Array.isArray(o[campo]))?o[campo]:[];
+    const tem=new Set(exs.map(e=>e&&e.n));
+    exs.forEach(e=>{
+      if(!e||!A[e.n])return;
+      if(tem.has(A[e.n])){if(ondeConflito)apelidados.conflitos.push(ondeConflito(o)+" · "+e.n);return;}
+      apelidados.n++;apelidados.pares[e.n+" → "+A[e.n]]=(apelidados.pares[e.n+" → "+A[e.n]]||0)+1;
+      e.n=A[e.n];});
+  });
+}
+function apelidaTudo(){
+  aplicaApelidos(Object.values(templates),"ex",null);
+  aplicaApelidos(sessions,"exercises",s=>ddmm(s.date)+" "+s.day);
+  aplicaApelidos(active?[active]:[],"exercises",()=>"treino em andamento");
+  const A=apelidosCfg();if(typeof cfg.histEx==="string"&&A[cfg.histEx])cfg.histEx=A[cfg.histEx];
+}
 /* v1.17.0 — só em memória, como o apara acima: o disco recebe o E no próximo save(K.tpl)
    normal, e o backup exporta a memória. Boot seguinte sem save recoloca (é idempotente). */
 garantirAvulso();
+apelidaTudo();                                     // v1.29.0: depois do apara, pra casar o nome já aparado
 const GOALS_DEFAULT={weight:[81,83], fat:[15,17], lean:66}; // metas de recomposição
 function goals(){return cfg.goals||GOALS_DEFAULT;}
 function applyTheme(){document.body.classList.toggle("light",cfg.theme==="light");}
@@ -1482,7 +1530,7 @@ function startSession(d,origem){
   save(K.active,active);go("log");
 }
 function persistActive(){return save(K.active,active);}   // v1.21.0: devolve o resultado (o rascunho do comentário diz se guardou)
-function exDoTemplate(e){return {n:trimNome(e.n),sr:e.sr,rest:e.rest,mvw:e.mvw,notes:e.notes,sets:[]};}
+function exDoTemplate(e){return {n:trimNome(e.n),sr:e.sr,rest:e.rest,mvw:e.mvw,notes:e.notes,sets:[]};}   // v1.29.0: `deg` NÃO vai para a sessão — é lido do template (tplEx)
 /* v1.17.0 — card "Opcionais": os `opc` do template que ainda NÃO estão na sessão (por
    trimNome), na ordem do template. Derivado a cada render: se o exercício sair da sessão, ele
    volta sozinho; com todos incluídos, ou template sem opcionais, o card não existe. */
@@ -1522,6 +1570,83 @@ function ultimaTxt(nome){
   const daAnterior=!!(ref&&ref.date===H[0].date&&ref.day===H[0].day);
   return "última "+m.txt+(daAnterior?"":" ("+ddmm(H[0].date)+")");
 }
+/* ---------- v1.29.0 — P18 · Próxima carga (dupla progressão do plano) ----------
+   Faixa = `sr` do TEMPLATE ("4×8-10" e "3×8-10 cada" → 8–10; "3×15" → 15–15; com "drop", "máx", vazio ou
+   texto livre → sem faixa). Carga e reps = última sessão daquele exercício. A conta só LÊ: nada aqui grava,
+   e a carga sugerida só vira placeholder — o que é gravado é sempre o que ele digitou.
+   Decisões de engenharia (README › v1.29.0): (1) "todas as séries no topo" olha as reps de TODAS as
+   séries da sessão; a carga é a maior da sessão (série mais leve com reps no topo, tipo aquecimento, não
+   impede); (2) NO TOPO N× = sessões seguidas, da mais nova para trás, no topo, com a MESMA carga e com a
+   mesma faixa gravada na sessão (o `sr` daquele dia) — sem corte por ciclo; (3) VOLTE só quando a carga de antes é menor que a atual (senão é SEGURE); (4) `deg`
+   vem do template; ausente, null ou ≤ 0 = "suba um degrau", sem número. */
+function faixaDe(sr){
+  const m=String(sr==null?"":sr).trim().match(/^(\d+)\s*[×xX]\s*(\d+)(?:\s*[-–]\s*(\d+))?(?:\s+cada)?$/);
+  if(!m)return null;const a=+m[2],b=m[3]!=null?+m[3]:a;
+  return (a>0&&b>=a)?{min:a,max:b,txt:a===b?String(a):a+"-"+b}:null;}
+function tplEx(nome,dia){   // o exercício no template: primeiro na letra do treino, depois em qualquer letra
+  const n=trimNome(nome),ach=d=>((templates[d]&&templates[d].ex)||[]).find(e=>e&&trimNome(e.n)===n);
+  if(dia&&templates[dia]){const e=ach(dia);if(e)return e;}
+  for(const d of Object.keys(templates||{})){const e=ach(d);if(e)return e;}
+  return null;}
+function kgBr(x){return Number(x).toLocaleString("pt-BR",{maximumFractionDigits:2});}
+function repsDe(h){return (h.sets||[]).filter(temReps).map(st=>parseFloat(String(st.r).replace(",","."))||0);}
+/* sessão gravada com OUTRA faixa (ciclo anterior com outro alvo) encerra a contagem: no topo de lá não era no
+   topo de cá. Sessão sem `sr` (import antigo) não interrompe — não há o que comparar. */
+function mesmaFaixa(sr,f){if(sr==null||String(sr).trim()==="")return true;const g=faixaDe(sr);return !!g&&g.min===f.min&&g.max===f.max;}
+function noTopoDaFaixa(h,f){const r=repsDe(h);return r.length>0&&r.every(x=>x>=f.max);}
+function melhorRepsNaCarga(h){let b=0;(h.sets||[]).filter(temReps).forEach(st=>{if((parseFloat(st.w)||0)===h.top)b=Math.max(b,parseFloat(st.r)||0);});return b;}
+function proximaCarga(nome,dia){
+  if(readFailed(K.sess))return {k:"naolido"};
+  const H=exerciseHistory(trimNome(nome));
+  if(!H.length)return null;                                   // primeira vez: sem chip
+  const t=tplEx(nome,dia),f=t?faixaDe(t.sr):null,carga=H[0].top;
+  if(!f||!(carga>0))return {k:"semfaixa",sr:t?t.sr:null,semCarga:!(carga>0)};
+  const deg=(t&&typeof t.deg==="number"&&t.deg>0)?t.deg:null;
+  if(noTopoDaFaixa(H[0],f)){
+    let n=0;const datas=[];
+    for(const h of H){if(h.top!==carga||!noTopoDaFaixa(h,f)||!mesmaFaixa(h.sr,f))break;n++;datas.push(h.date);}
+    const r=repsDe(H[0]);
+    return {k:"suba",f:f,carga:carga,sug:deg?Math.round((carga+deg)*100)/100:null,deg:deg,n:n,datas:datas,
+            series:r.length,rmin:Math.min.apply(null,r),rmax:Math.max.apply(null,r)};}
+  if(t&&t.mvw&&H.length>=3&&melhorRepsNaCarga(H[0])<f.min&&melhorRepsNaCarga(H[1])<f.min&&H[2].top>0&&H[2].top<carga)
+    return {k:"volte",f:f,carga:carga,sug:H[2].top,datas:[H[1].date,H[0].date]};
+  return {k:"segure",f:f,carga:carga,rmax:Math.max.apply(null,repsDe(H[0]))};
+}
+function pcTitulo(p){
+  if(p.k==="suba")return p.sug?"Suba para "+kgBr(p.sug)+" kg":"Suba um degrau";
+  if(p.k==="volte")return "Volte para "+kgBr(p.sug)+" kg";
+  if(p.k==="segure")return "= "+kgBr(p.carga)+" · busque "+p.f.max;
+  if(p.k==="semfaixa")return "sem faixa";
+  return "histórico não lido";}
+/* chip da lista do treino (118:94) — ação curta; cor nunca sozinha (o texto diz o estado) */
+function pcChip(p){
+  if(!p||p.k==="naolido")return "";
+  if(p.k==="suba")return "<span class='pc-chip "+(p.n>=3?"w":"a")+"' data-pc='suba'>↑ "+(p.sug?kgBr(p.sug):"degrau")+(p.n>=2?" · "+p.n+"×":"")+"</span>";
+  if(p.k==="volte")return "<span class='pc-chip d' data-pc='volte'>↓ "+kgBr(p.sug)+"</span>";
+  if(p.k==="segure")return "<span class='pc-chip o' data-pc='segure'>= "+kgBr(p.carga)+" · busque "+p.f.max+"</span>";
+  return "<span class='pc-chip o' data-pc='semfaixa'>sem faixa</span>";}
+function listaDatas(ds){const d=ds.map(ddmm);return d.length<2?d.join(""):d.slice(0,-1).join(", ")+" e "+d[d.length-1];}
+/* aviso do exercício aberto (118:62): entre o ex-head e o lastbox */
+function pcBox(p){
+  if(!p)return null;
+  const b=el("div","pcbox "+(p.k==="suba"?(p.n>=3?"w":"a"):p.k==="volte"?"d":"o"));b.dataset.pc=p.k;
+  let sub="";
+  if(p.k==="suba"){const ds=p.datas.slice(0,3).reverse();
+    sub=kgBr(p.carga)+" × "+(p.rmin===p.rmax?p.rmin:p.rmin+"–"+p.rmax)+" nas "+p.series+(p.series===1?" série":" séries")+
+      (p.n>=2?" em "+listaDatas(ds)+(p.n>3?" (e mais "+(p.n-3)+" antes)":""):" em "+ddmm(p.datas[0]))+
+      " · faixa "+p.f.txt+(p.deg?" · degrau +"+kgBr(p.deg):" · sem degrau no plano: o próximo peso do aparelho");}
+  else if(p.k==="volte")sub="abaixo de "+p.f.min+" reps em "+listaDatas(p.datas)+" com "+kgBr(p.carga)+" kg · 🔑 volta à carga de antes";
+  else if(p.k==="segure")sub="dentro da faixa "+p.f.txt+" · melhor série com "+p.rmax+" reps";
+  else if(p.k==="semfaixa")sub=p.semCarga?"última sessão sem carga":(p.sr?"alvo "+String(p.sr)+" não tem faixa de reps":"exercício fora do template: sem faixa");
+  else sub="a próxima carga depende do histórico, que não pôde ser lido";
+  const chip=(p.k==="suba"&&p.n>=2)?"<span class='pc-chip "+(p.n>=3?"w":"o")+"'>NO TOPO "+p.n+"×</span>":"";
+  b.innerHTML="<div class='pt'><span>"+esc(pcTitulo(p))+"</span>"+chip+"</div><div class='ps muted'>"+esc(sub)+"</div>";
+  return b;}
+/* limite de reps na entrada (123:2): reps > 2× o topo da faixa (sem faixa: > 30) pergunta antes de fechar a
+   série. Não bloqueia nem altera o número; "Está certo" fecha com o valor digitado. Só memória. */
+let repsPergunta=null;               // {id, si} da série com a pergunta aberta
+const repsConfirmadas=new Set();     // "id:si" que ele confirmou nesta visita
+function limiteReps(e){const t=tplEx(e.n,active&&active.day),f=t?faixaDe(t.sr):null;return f?{lim:2*f.max,f:f}:{lim:30,f:null};}
 function opcionaisCard(){
   const pend=opcionaisPendentes(active);
   if(!pend.length)return null;
@@ -1850,7 +1975,7 @@ function addExPanel(){
 function exerciseHistory(name){
   const out=[];
   for(let i=sessions.length-1;i>=0;i--){const s=sessions[i];const ex=s.exercises.find(x=>x.n===name);
-    if(ex&&ex.sets.length)out.push({date:s.date,day:s.day,sets:ex.sets,top:topWeight(ex.sets),vol:setVol(ex.sets)});}
+    if(ex&&ex.sets.length)out.push({date:s.date,day:s.day,sets:ex.sets,top:topWeight(ex.sets),vol:setVol(ex.sets),sr:ex.sr});}   // v1.29.0: sr (o alvo daquele dia) para o NO TOPO
   return out;
 }
 function fmtSets(sets){return sets.map(st=>(st.w||"?")+"kg×"+(st.r||"?")).join(" · ");}
@@ -1899,9 +2024,10 @@ function exLinha(e,ei){
     const partes=[];if(e.sr)partes.push(e.sr);
     if(fe)partes.push(alvo?fe+" de "+alvo+" séries":plural(fe,"série","séries"));
     else{const u=ultimaTxt(e.n);if(u)partes.push(u);}   // histórico não lido: sem "última", nunca "primeira vez"
+    const pc=proximaCarga(e.n,active&&active.day);   // v1.29.0 (P18): chip da ação à direita
     d.innerHTML="<div class='u'><span class='nm'>"+esc(e.n)+"</span><div class='muted'>"+esc(partes.join(" · "))+"</div></div>"+
-      "<span class='chev' aria-hidden='true'>›</span>";
-    d.setAttribute("aria-label",e.n+", "+partes.join(", ")+". Abrir");
+      pcChip(pc)+"<span class='chev' aria-hidden='true'>›</span>";
+    d.setAttribute("aria-label",e.n+", "+partes.join(", ")+(pc&&pc.k!=="naolido"?", "+pcTitulo(pc):"")+". Abrir");
   }
   const abrir=()=>{active.focoId=e.id;persistActive();wantScrollFoco=true;render();};
   d.onclick=abrir;
@@ -1938,13 +2064,33 @@ function acoesFoco(e,ei){
     const N=ia+1;
     if(!temReps(e.sets[ia]))return {txt:"Preencha as reps da série "+N,dis:true,sec:[bSerie,bDesc,bMarca]};
     const seg=(alvo&&feitas+1>=alvo)?INTER_REST:(e.rest||0);
-    return {txt:"Série "+N+" feita · descansar"+(seg?" "+fmtAlvo(seg):""),run:()=>fecharSerie(e,ei),sec:[bSerie,bDesc,bMarca]};
+    /* v1.29.0 (P18, 123:2) — reps acima do limite: pergunta antes de fechar (sem armAudio aqui: o alarme
+       é armado no toque de "Está certo", que chama o fecharSerie no mesmo gesto) */
+    const rN=parseFloat(String(e.sets[ia].r).replace(",","."))||0;
+    const pede=rN>limiteReps(e).lim&&!repsConfirmadas.has(e.id+":"+ia);
+    return {txt:"Série "+N+" feita · descansar"+(seg?" "+fmtAlvo(seg):""),
+      run:()=>{if(pede){repsPergunta={id:e.id,si:ia};render();return;}fecharSerie(e,ei);},sec:[bSerie,bDesc,bMarca]};
   }
   if(!alvo||feitas<alvo)return {txt:"+ Série "+(e.sets.length+1),run:()=>addSerie(e),sec:[bDesc,bMarca]};
   return {txt:"Marcar exercício como feito",run:()=>marcarFeito(e),sec:[["+ Série extra",()=>addSerie(e),"az"]]};
 }
 function montaAcoes(box,e,ei){
   box.innerHTML="";
+  const ia=linhaAberta(e);
+  if(repsPergunta&&repsPergunta.id===e.id&&repsPergunta.si===ia&&ia>=0){
+    const L=limiteReps(e),r=String(e.sets[ia].r).trim();
+    const q=el("div","repsq");q.setAttribute("role","alert");q.dataset.repsq="1";
+    q.appendChild(el("div","rq",esc(r)+" reps? "+(L.f?"A faixa é "+esc(L.f.txt)+".":"Acima de 30 sem faixa no plano.")));
+    const bs=el("div","row");
+    const cor=el("button","btn-primary","Corrigir");
+    cor.onclick=()=>{repsPergunta=null;render();
+      const i=document.querySelector(".ex.active input[data-rp='"+ia+"']");if(i){i.focus();i.select();}};
+    const ok=el("button","btn-ghost","Está certo");
+    ok.onclick=()=>{repsConfirmadas.add(e.id+":"+ia);repsPergunta=null;fecharSerie(e,ei);};   // grava o número como está
+    bs.appendChild(cor);bs.appendChild(ok);q.appendChild(bs);
+    q.appendChild(el("div","muted rh","não bloqueia e não muda o número — só confere"));
+    box.appendChild(q);return;
+  }
   const A=acoesFoco(e,ei);
   const b=el("button","btn-primary tr-main",esc(A.txt));b.disabled=!!A.dis;if(A.run)b.onclick=A.run;
   box.appendChild(b);
@@ -2025,6 +2171,10 @@ function exCard(e,ei,isActive){
     im.style.cssText="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:9px";
     im.onerror=()=>im.remove();im.onclick=()=>window.open(e.img,"_blank");c.appendChild(im);}
 
+  /* v1.29.0 (P18) — próxima carga, entre o ex-head e o lastbox. Exercício feito não ganha aviso. */
+  const pc=e.done?null:proximaCarga(e.n,active&&active.day);
+  const pcb=pcBox(pc);if(pcb)c.appendChild(pcb);
+
   /* Última vez + histórico recolhível. Leitura do histórico falhou: o lastbox não aparece. */
   const H=readFailed(K.sess)?[]:exerciseHistory(e.n);
   if(H.length){
@@ -2062,9 +2212,14 @@ function exCard(e,ei,isActive){
     /* Placeholder da última vez (mesma posição, senão a última série dela) — nunca valor:
        sugestão não executada entraria no histórico se ele não editasse. */
     const u=ref[si]||ref[ref.length-1]||null;
-    const phW=u&&!semCarga(u)?String(u.w):"kg", phR=u&&temReps(u)?String(u.r):"reps";
+    /* v1.29.0 (P18) — com SUBA (com degrau) ou VOLTE, o placeholder do kg é a carga sugerida. Continua
+       placeholder: salvar sem digitar grava o campo vazio (e o finishSession descarta), nunca a sugestão. */
+    const sug=pc&&((pc.k==="suba"&&pc.sug)||pc.k==="volte")?String(pc.sug):null;
+    const phW=sug||(u&&!semCarga(u)?String(u.w):"kg"), phR=u&&temReps(u)?String(u.r):"reps";
     const w=inp(s.w,phW,v=>{s.w=v;persistActive();});
-    const rp=inp(s.r,phR,v=>{s.r=v;touchSet(e,s);persistActive();refreshTrProg();montaAcoes(acoes,e,ei);});
+    const rp=inp(s.r,phR,v=>{s.r=v;touchSet(e,s);if(repsPergunta&&repsPergunta.id===e.id&&repsPergunta.si===si)repsPergunta=null;
+      repsConfirmadas.delete(e.id+":"+si);persistActive();refreshTrProg();montaAcoes(acoes,e,ei);});
+    rp.dataset.rp=si;
     w.setAttribute("aria-label","kg da série "+(si+1));rp.setAttribute("aria-label","reps da série "+(si+1));
     r.appendChild(w);r.appendChild(rp);
     const d=el("button","del","×");d.setAttribute("aria-label","Apagar a série "+(si+1));
@@ -3252,7 +3407,7 @@ function cardAderencia(H,sessFail,C){
   return c;
 }
 
-/* --- Carga no cut: Teto + Recordes fundidos (pergunta 8); fora do ciclo sai da lista (pergunta 9) --- */
+/* --- mapa de recordes (última carga × maior já feita) — usado pela tabela Recordes de Mostrar tudo --- */
 function tetoMapa(sess){const m={};
   sess.forEach(s=>s.exercises.forEach(e=>{
     if(!(e.top>0))return;                       // sem carga não há teto: peso corporal fica fora
@@ -3261,34 +3416,54 @@ function tetoMapa(sess){const m={};
     o.ultima=e.top;o.quando=s.date;             // sess vem ordenado por data crescente
   }));return m;}
 function prMapa(sess){const prm={};sess.forEach(s=>s.exercises.forEach(e=>{if(e.top>((prm[e.name]||{}).top||0))prm[e.name]={top:e.top,date:s.date};}));return prm;}
+/* v1.29.0 — P18: "Carga no cut" vira "Próxima carga" (118:132). Primeiro os que estão para subir (no topo
+   da faixa na última sessão), depois os 🔑 que pedem para voltar, depois uma linha "subiram no C(n)".
+   Lista = exercícios das letras da rotação (os do ciclo); a regra é a mesma do treino (proximaCarga).
+   "Subiu no ciclo" = última carga do exercício maior que a da última sessão ANTES do ciclo (ou, sem
+   sessão antes, a primeira do ciclo). As tabelas de antes ficam atrás do botão, agora como Recordes. */
 function cardCarga(sess,C,exp){
   const c=el("div","card");c.style.margin="0";c.dataset.carga="1";
-  const falhou=readFailed(K.sess),titD=C?"Carga no cut — teto e recordes":"Carga — teto e recordes";
-  const m=tetoMapa(sess),medidos=Object.keys(m).filter(n=>m[n].n>=2);
-  if(!medidos.length){c.innerHTML="<h3 style='margin:0 0 4px'>"+titD+"</h3><div class='empty' style='padding:20px 12px'><div class='ic'>🏔</div><div>"+
-    (falhou?"O histórico não pôde ser lido — <b>"+esc(falhou)+"</b>.":"Nenhum exercício com carga em duas ou mais sessões ainda.<br>O teto aparece na segunda sessão do exercício.")+"</div></div>";return c;}
-  const noTeto=medidos.filter(n=>m[n].ultima>=m[n].teto);
-  const abaixo=medidos.filter(n=>m[n].ultima<m[n].teto).sort((a,b)=>(m[a].ultima/m[a].teto-m[b].ultima/m[b].teto)||(a<b?-1:1));
-  const doCiclo=new Set();Object.keys(templates||{}).forEach(k=>((templates[k]&&templates[k].ex)||[]).forEach(e=>{if(e&&e.n)doCiclo.add(String(e.n).trim());}));
-  const lista=abaixo.filter(n=>doCiclo.has(n.trim())),fora=abaixo.filter(n=>!doCiclo.has(n.trim()));
-  const prm=prMapa(sess),lastDate=sess.length?sess[sess.length-1].date:null;
-  const rec=Object.keys(prm).filter(n=>lastDate&&(new Date(lastDate)-new Date(prm[n].date))/864e5<=45).sort((a,b)=>prm[a].date<prm[b].date?1:-1);
-  const ciclo=esc(cfg.ciclo||"ciclo atual");
-  let h="<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><h3 style='margin:0'><span class='so-desk'>"+titD+"</span><span class='so-cel'>"+(C?"Carga no cut":"Carga")+": "+noTeto.length+" de "+medidos.length+" no teto · "+rec.length+(rec.length===1?" recorde":" recordes")+" em 45 dias</span></h3>"+
-    chipP("a",noTeto.length+" DE "+medidos.length+" NO TETO"," data-cchip='1'")+"</div>";
-  h+="<div style='font-size:14px;margin:6px 0 4px' class='so-desk'><b>"+noTeto.length+" dos "+medidos.length+"</b> exercícios com 2+ sessões fizeram a última série no próprio teto (empate conta como no teto)."+
-    (C?" No cut a meta é manter: isto é a meta cumprida.":"")+
-    (abaixo.length?" "+lista.length+(lista.length===1?" está abaixo nos treinos do "+ciclo+" — só ele aparece aqui.":" estão abaixo nos treinos do "+ciclo+" — só eles aparecem aqui."):" "+medidos.length+" de "+medidos.length+" no teto — nenhum abaixo.")+"</div>";
-  h+="<div class='so-desk' data-abaixo='"+lista.length+"'>"+lista.map(n=>{const o=m[n];return "<div class='crow'><span class='cn'>"+esc(n)+"</span><span class='cv'><b>"+kgTx(o.ultima)+"</b> / "+kgTx(o.teto)+" kg <span style='color:var(--warn-tx);margin-left:8px'>"+Math.round(100*(1-o.ultima/o.teto))+"% abaixo</span> <span class='muted' style='margin-left:8px'>"+ddmm(o.quando)+"</span></span></div>";}).join("")+"</div>";
-  if(fora.length)h+="<div class='muted so-desk' style='font-size:12px;margin-top:4px' data-fora='"+fora.length+"'>"+fora.length+" abaixo do teto fora dos treinos do "+ciclo+" (não é queda, é exercício trocado — pergunta 9): "+fora.map(n=>esc(n)+" (último "+fmtD(m[n].quando)+")").join(" · ")+" — continua"+(fora.length===1?"":"m")+" na tabela completa.</div>";
-  h+="<div style='font-size:13px;margin-top:10px' class='so-desk' data-recordes='"+rec.length+"'>"+(rec.length?"Recordes nos últimos 45 dias ("+rec.length+"): "+rec.map(n=>esc(n)+" "+kgTx(prm[n].top)).join(" · "):"Nenhum recorde nos 45 dias até o último treino ("+ddmm(lastDate)+").")+"</div>";
-  h+="<div class='muted so-cel' style='font-size:12px;margin-top:4px'>a lista dos "+lista.length+" abaixo do teto e os recordes ficam no desktop</div>";
-  if(falhou)h+="<div class='muted' style='margin-top:6px'>parte do histórico não pôde ser lida — "+esc(falhou)+"</div>";
+  const falhou=readFailed(K.sess),ciclo=esc(cicloKey(cfg.ciclo)||"ciclo atual");
+  const m=tetoMapa(sess),medidos=Object.keys(m).filter(n=>m[n].n>=2),prm=prMapa(sess);
+  const vistos=new Set(),itens=[];
+  letrasRotacao().forEach(d=>((templates[d]&&templates[d].ex)||[]).forEach(e=>{
+    const n=e&&trimNome(e.n);if(!n||vistos.has(n))return;vistos.add(n);itens.push({n:n,p:proximaCarga(n,d)});}));
+  const sobe=itens.filter(x=>x.p&&x.p.k==="suba").sort((a,b)=>(b.p.n-a.p.n)||(a.n<b.n?-1:1));
+  const volta=itens.filter(x=>x.p&&x.p.k==="volte");
+  const semF=itens.filter(x=>x.p&&x.p.k==="semfaixa").length,novos=itens.filter(x=>!x.p).length;
+  const subiram=[];
+  if(!falhou)itens.forEach(x=>{
+    const dc=sessions.filter(s=>doCiclo(s)&&(s.exercises||[]).some(e=>e.n===x.n&&(e.sets||[]).length));
+    if(!dc.length)return;
+    const top=s=>topWeight((s.exercises.find(e=>e.n===x.n)||{sets:[]}).sets);
+    const i0=sessions.indexOf(dc[0]);let ref=null;
+    for(let i=i0-1;i>=0;i--){const s=sessions[i];if((s.exercises||[]).some(e=>e.n===x.n&&(e.sets||[]).length)){ref=s;break;}}
+    const t0=top(ref||dc[0]),t1=top(dc[dc.length-1]);
+    if(t0>0&&t1>t0)subiram.push({n:x.n,t:t1});});
+  let h="<div class='row' style='justify-content:space-between;gap:8px;align-items:flex-start'><h3 style='margin:0'>Próxima carga</h3>"+
+    (falhou?"":chipP(sobe.length?"w":"a",sobe.length+" PARA SUBIR"," data-cchip='1'"))+"</div>";
+  if(falhou){
+    h+="<div class='empty' style='padding:20px 12px'><div class='ic'>🏔</div><div>O histórico não pôde ser lido — <b>"+esc(falhou)+"</b>.<br>Sem ele não há próxima carga a sugerir.</div></div>";
+  }else if(!itens.length){
+    h+="<div class='empty' style='padding:20px 12px'><div class='ic'>🏔</div><div>Nenhum exercício nos treinos da rotação.</div></div>";
+  }else{
+    h+="<div class='muted' style='font-size:12px;margin:4px 0 4px'>no topo da faixa na última sessão · NO TOPO N× = sessões seguidas no topo sem a carga subir · regra da dupla progressão do plano</div>";
+    h+="<div data-sobe='"+sobe.length+"'>"+(sobe.length?sobe.map(x=>{const p=x.p;
+      return "<div class='crow'><span class='cn'>"+esc(x.n)+"</span><span class='cv'><b>"+kgBr(p.carga)+" → "+(p.sug?kgBr(p.sug)+" kg":"+1 degrau")+"</b>"+
+        (p.n>=2?" <span class='pc-chip "+(p.n>=3?"w":"o")+"' style='margin-left:6px'>NO TOPO "+p.n+"×</span>":"")+"</span></div>";}).join("")
+      :"<div style='font-size:14px;margin:6px 0'>Nenhum exercício do "+ciclo+" no topo da faixa agora.</div>")+"</div>";
+    if(volta.length)h+="<div data-volta='"+volta.length+"'>"+volta.map(x=>"<div class='crow'><span class='cn'>"+esc(x.n)+"</span><span class='cv'><b>"+kgBr(x.p.carga)+" → "+kgBr(x.p.sug)+" kg</b> <span class='pc-chip d' style='margin-left:6px'>VOLTE</span></span></div>").join("")+"</div>";
+    h+="<div style='font-size:13px;margin-top:10px' data-subiram='"+subiram.length+"'><span class='muted'>subiram no "+ciclo+":</span> "+
+      (subiram.length?"<span style='color:var(--accent-tx);font-weight:650'>"+subiram.map(x=>esc(x.n)+" "+kgBr(x.t)).join(" · ")+"</span>":"<span class='muted'>nenhum</span>")+"</div>";
+    if(semF||novos)h+="<div class='muted' style='font-size:12px;margin-top:4px'>"+[semF?semF+" sem faixa (drop, máx, sem carga ou texto livre)":"",novos?novos+" sem sessão ainda":""].filter(Boolean).join(" · ")+" — fora da conta</div>";
+  }
   c.innerHTML=h;
-  const b=el("button","btn-ghost btn-sm so-desk");b.style.marginTop="10px";b.dataset.mostraCarga="1";
-  const pint=()=>{const ab=!!analAbertos.carga;b.textContent=(ab?"Esconder":"Mostrar")+" os "+medidos.length+" tetos e os "+Object.keys(prm).length+" recordes";b.setAttribute("aria-expanded",ab?"true":"false");exp.style.display=ab?"":"none";};
-  b.onclick=()=>{analAbertos.carga=!analAbertos.carga;pint();};pint();
-  c.appendChild(b);
+  if(medidos.length){
+    const b=el("button","btn-ghost btn-sm so-desk");b.style.marginTop="10px";b.dataset.mostraCarga="1";
+    const pint=()=>{const ab=!!analAbertos.carga;b.textContent=(ab?"Esconder":"Mostrar")+" os recordes ("+medidos.length+" exercícios · "+Object.keys(prm).length+" com data)";b.setAttribute("aria-expanded",ab?"true":"false");exp.style.display=ab?"":"none";};
+    b.onclick=()=>{analAbertos.carga=!analAbertos.carga;pint();};pint();
+    c.appendChild(b);
+  }else exp.style.display="none";
   return c;
 }
 
@@ -3421,7 +3596,7 @@ function renderAnalise(a){
     ensureChart(()=>buildCharts(sess,H));tipGrade(a);return;}
 
   /* ===== 3 · FORÇA NO CUT ===== */
-  const g3=secao(C?"3 · Força no cut":"3 · Força","manteve a carga?",false);g3.className="p16-forca";
+  const g3=secao(C?"3 · Força no cut":"3 · Força","qual a próxima carga?",false);g3.className="p16-forca";
   const exp=el("div");exp.dataset.cargaTabelas="1";exp.classList.add("so-desk");
   g3.appendChild(cardCarga(sess,C,exp));
   const pc=el("div","card so-desk");pc.style.margin="0";
@@ -3432,13 +3607,13 @@ function renderAnalise(a){
   pc.innerHTML="<h3 style='margin:0 0 6px'>Progressão por exercício</h3>";pc.appendChild(sel);
   const pw=el("div");pw.style.cssText="position:relative;height:240px";const pcv=el("canvas");pcv.id="cProg";pw.appendChild(pcv);pc.appendChild(pw);
   g3.appendChild(pc);
-  // as tabelas de antes, sem mudança, atrás de "Mostrar os 40 e os 45"
+  // as tabelas de antes atrás do botão; v1.29.0: as duas se chamam Recordes (a palavra "teto" saiu da Análise)
   exp.style.marginTop="14px";
   const tg=el("div","dashgrid");tg.appendChild(cardTetoCarga(sess));
   const prc=el("div","card");prc.style.margin="0";prc.classList.add("full");
   const prm=prMapa(sess);const lastDate=sess[sess.length-1].date;
   const rows=Object.keys(prm).map(n=>({n,top:prm[n].top,date:prm[n].date})).sort((x,y)=>x.date<y.date?1:-1);
-  let prh="<div class='row' style='justify-content:space-between'><h3 style='margin:0'>Recordes (PR) — quando bati</h3><span class='muted' style='font-size:12px'>🟢 = PR nos últimos 45 dias</span></div>"+
+  let prh="<div class='row' style='justify-content:space-between'><h3 style='margin:0'>Recordes — quando bati</h3><span class='muted' style='font-size:12px'>🟢 = PR nos últimos 45 dias</span></div>"+
     "<table style='width:100%;border-collapse:collapse;font-size:14px;margin-top:6px'>";
   rows.forEach(r=>{const isRecent=lastDate&&(new Date(lastDate)-new Date(r.date))/864e5<=45;
     prh+="<tr style='border-top:1px solid var(--border)'><td style='padding:7px 0'>"+(isRecent?"🟢 ":"")+esc(r.n)+"</td><td style='text-align:right;font-weight:700"+(isRecent?";color:var(--accent-tx)":"")+"'>"+r.top+" kg</td><td style='text-align:right;color:var(--muted);padding-left:10px;white-space:nowrap'>"+fmtD(r.date)+"</td></tr>";});
@@ -3631,25 +3806,25 @@ function cardTetoCarga(sess){
   const nomes=Object.keys(m);
   const medidos=nomes.filter(n=>m[n].n>=2);     // uma sessão só: não há distância a medir
   const unicos=nomes.length-medidos.length;
-  let h="<h3 style='margin:0 0 2px'>Teto de carga por exercício</h3>";
+  let h="<h3 style='margin:0 0 2px'>Recordes — última carga × maior carga já feita</h3>";
   if(!medidos.length){
     h+="<div class='empty' style='padding:24px 12px'><div class='ic'>🏔</div><div>"+
        (falhou?"O histórico não pôde ser lido — <b>"+esc(falhou)+"</b>."
-              :"Nenhum exercício com carga em duas ou mais sessões ainda.<br>O teto aparece quando houver uma segunda sessão pra comparar.")+
+              :"Nenhum exercício com carga em duas ou mais sessões ainda.<br>A comparação com o recorde aparece quando houver uma segunda sessão.")+
        "</div></div>";
     c.innerHTML=h;return c;}
   medidos.sort((a,b)=>{const ra=m[a].ultima/m[a].teto,rb=m[b].ultima/m[b].teto;
-    return (ra-rb)||(a<b?-1:1);});              // mais longe do teto primeiro
+    return (ra-rb)||(a<b?-1:1);});              // mais longe do recorde primeiro
   const noTeto=medidos.filter(n=>m[n].ultima>=m[n].teto).length;
   const abaixo=medidos.length-noTeto;
   h+="<div class='muted' style='font-size:12px;margin-bottom:8px'>"+
-     "<b>"+noTeto+" dos "+medidos.length+"</b> exercícios com duas ou mais sessões fizeram a última série no próprio teto · "+
-     abaixo+" est"+(abaixo===1?"á":"ão")+" abaixo dele"+
+     "<b>"+noTeto+" dos "+medidos.length+"</b> exercícios com duas ou mais sessões fizeram a última série na carga do próprio recorde · "+
+     abaixo+" est"+(abaixo===1?"á":"ão")+" abaixo do recorde"+
      (unicos?" · "+unicos+(unicos===1?" exercício ficou de fora por ter uma sessão só":" exercícios ficaram de fora por terem uma sessão só")+" — não há distância a medir":"")+
-     "<br>barra = última carga · traço = maior carga já registrada · empate conta como <b>no teto</b></div>";
+     "<br>barra = última carga · traço = recorde (maior carga já registrada) · empate conta como <b>no recorde</b> · recorde não é meta: a próxima carga é a do cartão acima</div>";
   /* v1.25.0 — 5 colunas sem quebra não cabem em 390 px: no celular a tabela some e a linha diz
      onde ela está (spec P7.3: esconder e declarar, nunca espremer). O resumo acima continua. */
-  h+="<div class='muted so-cel' data-so-desk='teto' style='font-size:12px'>a tabela por exercício só cabe no desktop (tela ≥ 900 px)</div>";
+  h+="<div class='muted so-cel' data-so-desk='recordes' style='font-size:12px'>a tabela por exercício só cabe no desktop (tela ≥ 900 px)</div>";
   h+="<table class='so-desk' style='width:100%;border-collapse:collapse;font-size:14px'>";
   medidos.forEach(n=>{
     const o=m[n],pct=Math.max(4,Math.round(100*o.ultima/o.teto));
@@ -3663,7 +3838,7 @@ function cardTetoCarga(sess){
        "</div></td>"+
        "<td style='text-align:right;padding-left:10px;white-space:nowrap'><b>"+o.ultima+"</b><span class='muted'> / "+o.teto+" kg</span></td>"+
        "<td style='text-align:right;padding-left:10px;white-space:nowrap'>"+
-         (ok?"<b style='color:var(--accent-tx)'>no teto</b>"
+         (ok?"<b style='color:var(--accent-tx)'>no recorde</b>"
             :"<span class='muted'>"+Math.round(100*(1-o.ultima/o.teto))+"% abaixo</span>")+"</td>"+
        "<td style='text-align:right;color:var(--muted);padding-left:10px;white-space:nowrap'>"+fmtD(o.quando)+"</td></tr>";
   });
@@ -4080,6 +4255,14 @@ function cfgDiagnostico(cd,si,falhas,corrompidas,totSets){
       ".<br>O arquivo gravado só muda no próximo salvamento normal — nada foi reescrito agora.</span>";
     cd.appendChild(ap);
   }
+  /* v1.29.0 — apelidos (cfg.apelidos): quantos nomes foram trocados na leitura e o que ficou sem trocar */
+  if(apelidados.n||apelidados.conflitos.length){
+    const ap=el("div");ap.style.cssText="margin-top:10px";ap.dataset.apelidos=apelidados.n;
+    ap.innerHTML="<span class='muted'><b>"+apelidados.n+"</b> exercício(s) lidos com o nome novo do apelido ("+
+      Object.keys(apelidados.pares).map(k=>esc(k)+" ×"+apelidados.pares[k]).join(" · ")+").<br>O arquivo gravado só muda no próximo salvamento normal.</span>"+
+      (apelidados.conflitos.length?"<br><b style='color:var(--warn-tx)'>"+apelidados.conflitos.length+" ficaram com o nome antigo</b> <span class='muted'>porque a sessão já tem os dois nomes: "+esc(apelidados.conflitos.join(" · "))+"</span>":"");
+    cd.appendChild(ap);
+  }
   // últimos salvamentos, com conteúdo real
   const lw=el("div");lw.style.cssText="display:none;margin-top:10px";
   sessions.slice(-8).reverse().forEach(x=>{
@@ -4292,6 +4475,7 @@ function doImport(){
       aparaNomes(Object.values(templates),"ex");
       aparaNomes(sessions,"exercises");
       if(d.cfg&&typeof cfg.histEx==="string")cfg.histEx=trimNome(cfg.histEx);
+      apelidados.n=0;apelidados.pares={};apelidados.conflitos=[];apelidaTudo();   // v1.29.0: o cfg novo pode trazer apelidos
       const ok=[["templates",save(K.tpl,templates)],["sessions",save(K.sess,sessions)],["cfg",save(K.cfg,cfg)]]
         .filter(x=>!x[1]).map(x=>x[0]);
       if(ok.length){
@@ -4314,13 +4498,20 @@ function doImport(){
    continua em showMarkdown(), como cópia pra área de transferência. */
 
 /* ============ VERSÃO ============ */
-const APP_VERSION="1.28.0";
-const APP_RELEASED="2026-10-22";
+const APP_VERSION="1.29.0";
+const APP_RELEASED="2026-11-14";
 /* Versionamento semântico MAJOR.MINOR.PATCH
    MAJOR = muda o formato dos dados (backup/restore incompatível)
    MINOR = funcionalidade nova, dados compatíveis
    PATCH = correção sem mudar comportamento                        */
 const APP_CHANGELOG=[
+ {v:"1.29.0",d:"2026-11-14",c:[
+   "Próxima carga, pela regra do plano (dupla progressão): no exercício aberto, entre o título e a última vez, o app diz a ação — 'Suba para X kg' quando todas as séries da última sessão fecharam o topo da faixa, 'NO TOPO N×' quando isso se repete sem a carga subir (em laranja a partir de 3), '= X · busque N' dentro da faixa, 'Volte para X kg' só nos 🔑 com 2 sessões abaixo do mínimo, e 'sem faixa' quando não dá para medir (drop, máx, sem carga)",
+   "Na lista do treino, um chip à direita de cada exercício pendente com a mesma ação (↑ 125 · 5×, = 102,5 · busque 12, ↓ X, sem faixa). Primeira vez: sem chip. Histórico ilegível: o aviso diz 'histórico não lido'",
+   "Com SUBA ou VOLTE, o campo de kg mostra a carga sugerida como dica (placeholder); a última vez continua na caixa de baixo. Nada é gravado sem você digitar",
+   "Ao marcar uma série com reps acima de 2× o topo da faixa (sem faixa: acima de 30), o app pergunta '40 reps? A faixa é 10-12.' com Corrigir · Está certo. Não bloqueia nem muda o número",
+   "Análise: 'Carga no cut' vira 'Próxima carga' — primeiro os que estão para subir (atual → sugerida e NO TOPO N×), depois a linha 'subiram no C(n)'. As tabelas de Mostrar se chamam Recordes; a palavra 'teto' saiu da Análise",
+   "Apelido de nome (cfg.apelidos): um exercício renomeado no plano continua com o histórico inteiro, lido com o nome novo. O Diagnóstico diz quantos foram trocados. O degrau de carga (deg) é um campo opcional do template. Backup e restore iguais"]},
  {v:"1.28.0",d:"2026-10-22",c:[
    "Análise reorganizada para acompanhar a gordura: no topo, o painel do cut com o cartão Gordura (massa gorda em média de 28 dias e a direção em palavras — caindo, subindo, parado ou indefinida), depois 4 KPIs do corpo (peso em média de 7 dias, gordura, massa gorda e massa magra em média de 28 dias, sem seta e sem meta)",
    "1 · Resultado: (a) peso com cada pesagem, a média de 7 dias (só com 2+ pesagens) e a faixa entre ficar parado e o ritmo do plano; (b) massa gorda e massa magra em painéis empilhados, com barras da variação mensal da gordura (vazadas quando um mês tem menos de 4 pesagens)",
