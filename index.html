@@ -414,7 +414,8 @@ body.light .tr-sec button.az,body.light button.az{color:#1d4ed8}
 "use strict";
 /* ============ STORE ============ */
 const K = {tpl:"gymlog_templates_v3", sess:"gymlog_sessions_v1", active:"gymlog_active_v1",
-           cfg:"gymlog_cfg_v1", iolog:"gymlog_iolog_v1"};
+           cfg:"gymlog_cfg_v1", iolog:"gymlog_iolog_v1",
+           aparelho:"gymlog_aparelho_v1"};   // v1.31.0 — P15.1: marca do aparelho, FORA do cfg (o import troca o cfg inteiro)
 const IOLOG_MAX=60;
 
 /* Registro de gravações/leituras. Grava direto no localStorage — nunca chama
@@ -593,6 +594,8 @@ let templates = load(K.tpl, null) || DEFAULT_TEMPLATES;
 let sessions  = load(K.sess, []);
 let active    = ensureIds(load(K.active, null));   // retrocompat: sessão salva sem id
 let cfg       = load(K.cfg, {ciclo:"C4", plano:"ABCD", musicUrl:""});
+const MARCAS={treino:"Treino",consulta:"Só consulta"};   // v1.31.0 — P15.1 (aqui: o boot lê a marca antes do resto)
+let aparelho  = aparelhoLer();
 
 /* ---------- P7.1 (v1.14.1): espaço sobrando no nome do exercício ----------
    'Kick extension ' e 'Kick extension' são exercícios DIFERENTES pro app: os casamentos
@@ -2524,6 +2527,50 @@ function backupTopo(card,host){
     "<div class='muted' style='font-variant-numeric:tabular-nums'>"+esc(sub)+"</div>"+
     "<div style='margin:8px 0 12px'>Sem ele, este treino só existe neste iPhone.</div>";
 }
+/* ---------- v1.31.0 — P15.1: marca do aparelho (Treino · Só consulta) ----------
+   O Mac só lê: importa o consolidado do iPhone e nunca deveria pedir backup. Mas o import
+   troca o cfg inteiro (e com ele o cfg.lastBackup do iPhone), então em poucos dias o card
+   ficava âmbar sozinho. A marca mora numa chave PRÓPRIA (K.aparelho), que o import nunca
+   troca, e é posta à mão, uma vez por aparelho — o app não deduz por largura nem por UA.
+   {marca:"treino"|"consulta", desde:ms, importAt:ms, bkAt:ms}
+   · sem chave = sem marca = tudo como antes;
+   · ilegível (JSON quebrado ou valor desconhecido) = tratada como sem marca, e a linha
+     "Este aparelho" diz "marca não lida" (o load() já guardou a cópia bruta);
+   · importAt = hora do último import NESTE armazenamento; bkAt = hora do último backup
+     daqui. Treino finalizado depois do mais novo dos dois existe só aqui → o card reabre. */
+function diaDeMs(ms){const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function aparelhoLer(){
+  const d=load(K.aparelho,null), f=readFailed(K.aparelho);
+  if(f)return {marca:null,ilegivel:f};
+  if(d==null)return {marca:null};
+  if(typeof d!=="object"||Array.isArray(d))return {marca:null,ilegivel:"formato inesperado"};
+  if(d.marca!=null&&!MARCAS[d.marca])return {marca:null,ilegivel:"valor desconhecido ("+String(d.marca).slice(0,20)+")"};
+  return d;
+}
+/* Grava um campo (importAt/bkAt) sem tocar na marca. Com a marca ilegível não grava: a
+   tela continua dizendo "marca não lida" até ele escolher de novo. */
+function aparelhoCarimba(campo){
+  if(aparelho.ilegivel)return false;
+  const novo=Object.assign({},aparelho);novo[campo]=Date.now();
+  if(!save(K.aparelho,novo))return false;
+  aparelho=novo;return true;
+}
+function aparelhoMarca(m){
+  const novo=aparelho.ilegivel?{}:Object.assign({},aparelho);
+  if(novo.marca!==m){novo.marca=m;novo.desde=Date.now();}
+  if(!save(K.aparelho,novo))return false;
+  aparelho=novo;return true;
+}
+/* Treinos finalizados neste armazenamento depois do último import ou backup daqui. Sem
+   nenhum dos dois registrados (import feito antes da v1.31.0), conta a partir da marca. */
+function feitosAqui(){
+  if(aparelho.marca!=="consulta")return {n:0};
+  const imp=+aparelho.importAt||0, bk=+aparelho.bkAt||0;
+  const base=Math.max(imp,bk)||+aparelho.desde||0;
+  const ref=bk>imp?"do último backup daqui":imp?"do import":"de marcar só consulta";
+  const n=sessions.filter(x=>x&&(+x.finished||+x.started||0)>base).length;
+  return {n:n,base:base,ref:ref};
+}
 /* Conteúdo real do backup, sem abrir o arquivo: o que a tela promete tem que ser
    o que o export leva. */
 function backupStats(){
@@ -2558,22 +2605,24 @@ function renderBackupBlock(host){
     g.onclick=()=>go("home");
     host.appendChild(w);host.appendChild(g);
   }
-  const b=el("button","btn-primary","⬇ Backup pro vault");
-  b.style.width="100%";
+  /* v1.31.0 — no "só consulta" o botão é pequeno e mora na linha (host.bkSlot); o que saiu,
+     cancelou ou falhou continua aparecendo aqui embaixo, igual ao botão grande. */
+  const b=host.bkSlot?el("button","btn-ghost btn-sm","⬇ Backup"):el("button","btn-primary","⬇ Backup pro vault");
+  if(host.bkSlot){host.bkSlot.innerHTML="";host.bkSlot.appendChild(b);}else b.style.width="100%";
 
   if(!st.treinos){                                   // VAZIO — desabilitado, não some
     b.disabled=true;b.title="Nada pra exportar";
-    host.appendChild(b);
+    if(!host.bkSlot)host.appendChild(b);
     host.appendChild(el("div","muted","Nada pra exportar: <b>0 treinos</b> no histórico. "+
       "O botão volta assim que o primeiro treino for salvo."));
     return;
   }
   if(S.phase==="busy"){                              // CARREGANDO — recusa segundo toque
-    b.disabled=true;b.textContent="⬇ Compartilhamento aberto…";
+    b.disabled=true;b.textContent=host.bkSlot?"⬇ Aberto…":"⬇ Compartilhamento aberto…";
   }else{
     b.onclick=()=>runBackup(host);
   }
-  host.appendChild(b);
+  if(!host.bkSlot)host.appendChild(b);
 
   if(S.phase==="busy"){
     host.appendChild(el("div","muted","Escolha <b>Salvar em Arquivos → iCloud Drive</b>. "+
@@ -2615,7 +2664,9 @@ async function runBackup(host){
   if(!st.treinos){bkState={phase:"fail",fn:fn,hora:hora,msg:"nenhum treino no histórico"};
     renderBackupBlock(host);return;}
   let payload;
-  try{ payload=JSON.stringify({templates,sessions,cfg},null,2); }
+  /* v1.31.0 — carimbo de origem: o recolher_treino.py não troca templates nem cfg do vault
+     com backup de aparelho "só consulta". Fora disso o formato é o de sempre. */
+  try{ payload=JSON.stringify({templates,sessions,cfg,origem:{marca:aparelho.marca||null,app:APP_VERSION}},null,2); }
   catch(e){ const m=(e&&e.message)||String(e);
     logIO("backup-fail",K.sess,"não deu pra montar o JSON: "+m);
     bkState={phase:"fail",fn:fn,hora:hora,msg:"não deu pra montar o JSON — "+m};
@@ -2648,7 +2699,7 @@ async function runBackup(host){
     renderBackupBlock(host);return;
   }
   cfg.lastBackup=today();
-  const cfgOk=save(K.cfg,cfg);
+  const cfgOk=save(K.cfg,cfg)&&(aparelho.ilegivel||aparelhoCarimba("bkAt"));   // v1.31.0: fecha o card do "só consulta"
   logIO("backup",K.sess,st.treinos+" treinos · "+st.sets+" séries · "+fn+" · via "+via,blob.size);
   bkState={phase:"done",fn:fn,hora:fmtClock(Date.now()),kb:Math.round(blob.size/1024),via:via,
            treinos:st.treinos,sets:st.sets,de:st.de,ate:st.ate,cfgOk:cfgOk};
@@ -4436,16 +4487,44 @@ function renderCfg(a){
   const gS=grupo("Dados e saúde");
   /* Backup sempre aberto. v1.4.0: um botão só, o mesmo da tela de fim de treino. O aviso longo
      ("os dados ficam só neste navegador…") virou uma linha. Idade com a régua da P8.1. */
-  const bk=el("div","cfg-backup");bk.dataset.backup="1";
+  /* v1.31.0 — P15.1: "Este aparelho" (Treino · Só consulta), marca posta à mão e guardada
+     fora do cfg. Sem marca, ou marca ilegível, o card de backup é o de antes. */
+  {const ln=el("div","cfg-linha");ln.dataset.linha="aparelho";
+    ln.innerHTML="<span class='rt' style='flex:1 1 auto;min-width:0'>Este aparelho"+(aparelho.ilegivel?"<span class='muted' data-marca-erro='1' style='display:block;font-size:12px;color:var(--warn-tx)'>marca não lida ("+esc(aparelho.ilegivel)+") — vale o comportamento sem marca</span>":"")+"</span>";
+    const ch=el("div","hchips");ch.style.cssText="margin-left:auto;flex-wrap:nowrap";
+    Object.keys(MARCAS).forEach(m=>{const b=el("button","hchip"+(aparelho.marca===m?" on":""),MARCAS[m]);b.dataset.marca=m;
+      b.setAttribute("aria-pressed",aparelho.marca===m?"true":"false");
+      b.onclick=()=>{if(aparelho.marca===m)return;if(!aparelhoMarca(m))toast("A marca não foi gravada — ver Diagnóstico");render();};
+      ch.appendChild(b);});
+    ln.appendChild(ch);gS.appendChild(ln);}
+  const F=feitosAqui(), modo=aparelho.marca!=="consulta"?"normal":F.n?"feito":"consulta";
+  const modoAgora=()=>{const f=feitosAqui();return aparelho.marca!=="consulta"?"normal":f.n?"feito":"consulta";};
+  const bk=el("div","cfg-backup");bk.dataset.backup=modo;
   const bkTopo=el("div");bk.appendChild(bkTopo);
-  const desenhaTopo=()=>{const I=backupIdade();gS.style.borderColor=I.alerta?"var(--warn-tx)":"";
+  const desenhaTopo=modo==="consulta"?()=>{gS.style.borderColor="";
+    if(modoAgora()!==modo){setTimeout(render,0);return;}
+  }:modo==="feito"?()=>{gS.style.borderColor="var(--warn-tx)";
+    if(modoAgora()!==modo){setTimeout(render,0);return;}
+    const f=feitosAqui(),pl=f.n>1;
+    bkTopo.innerHTML="<div class='row' style='align-items:center'><h3 style='margin:0;flex:1;color:var(--warn-tx)'>Falta guardar o backup</h3>"+
+        "<span class='cchip w'>"+f.n+(pl?" treinos feitos":" treino feito")+" aqui</span></div>"+
+      "<div class='muted' style='margin:4px 0 10px;font-size:13px'>"+f.n+(pl?" treinos finalizados":" treino finalizado")+" neste aparelho depois "+esc(f.ref)+
+        (f.base?" de "+esc(ddmm(diaDeMs(f.base))):"")+". Sem backup, "+(pl?"eles só existem":"ele só existe")+" neste navegador.</div>";
+  }:()=>{const I=backupIdade();gS.style.borderColor=I.alerta?"var(--warn-tx)":"";
     const quando=I.n!=null&&I.n>=0;
     bkTopo.innerHTML="<div class='row' style='align-items:center'><h3 style='margin:0;flex:1"+(I.alerta?";color:var(--warn-tx)":"")+"'>Backup pro vault</h3>"+
         "<span class='cchip"+(I.alerta?" w":"")+"'>"+esc(quando?I.txt:"sem registro")+"</span></div>"+
       "<div class='muted' style='margin:4px 0 10px;font-size:13px'>"+(quando?"Último: <span id='cfgLastBk'>"+esc(ddmm(cfg.lastBackup))+"</span>. ":esc(I.txt)+". ")+
         "Os dados ficam só neste navegador; salve o .json no iCloud Drive.</div>";};
+  const bkh=el("div");bkh.onBk=desenhaTopo;
+  if(modo==="consulta"){   // linha fechada: texto à esquerda, ⬇ Backup pequeno à direita; resultado embaixo
+    bkTopo.innerHTML="<div class='row' style='align-items:center;gap:10px;flex-wrap:nowrap'><div style='flex:1;min-width:0'>"+
+      "<div style='font-size:16px'>Backup pro vault</div><div class='muted' style='font-size:13px;margin-top:2px'>Este aparelho é só consulta. O backup que vale sai do iPhone.</div></div>"+
+      "<div data-bk-slot='1' style='flex:0 0 auto'></div></div>";
+    bkh.bkSlot=bkTopo.querySelector("[data-bk-slot]");
+  }
   desenhaTopo();
-  const bkh=el("div");bkh.onBk=desenhaTopo;renderBackupBlock(bkh);bk.appendChild(bkh);
+  renderBackupBlock(bkh);bk.appendChild(bkh);
   gS.appendChild(bk);
   linha(gS,"importar","Importar backup","⬆",{acao:doImport});
   const E=healthEstado();
@@ -4721,6 +4800,9 @@ function doImport(){
       apelidados.n=0;apelidados.pares={};apelidados.conflitos=[];apelidaTudo();   // v1.29.0: o cfg novo pode trazer apelidos
       const ok=[["templates",save(K.tpl,templates)],["sessions",save(K.sess,sessions)],["cfg",save(K.cfg,cfg)]]
         .filter(x=>!x[1]).map(x=>x[0]);
+      /* v1.31.0 — P15.1: a hora do import mora na chave do aparelho (o cfg acabou de ser trocado
+         pelo do arquivo). Com a marca ilegível não grava, e a tela continua dizendo isso. */
+      if(d.sessions&&ok.indexOf("sessions")<0&&!aparelho.ilegivel&&!aparelhoCarimba("importAt"))ok.push("hora do import");
       if(ok.length){
         logIO("import-write-fail",f.name,"falhou ao gravar: "+ok.join(", "));
         alert("Importado só em parte — falhou ao gravar: "+ok.join(", ")+
@@ -4741,13 +4823,20 @@ function doImport(){
    continua em showMarkdown(), como cópia pra área de transferência. */
 
 /* ============ VERSÃO ============ */
-const APP_VERSION="1.30.0";
-const APP_RELEASED="2026-11-14";
+const APP_VERSION="1.31.0";
+const APP_RELEASED="2026-11-19";
 /* Versionamento semântico MAJOR.MINOR.PATCH
    MAJOR = muda o formato dos dados (backup/restore incompatível)
    MINOR = funcionalidade nova, dados compatíveis
    PATCH = correção sem mudar comportamento                        */
 const APP_CHANGELOG=[
+ {v:"1.31.0",d:"2026-11-19",c:[
+   "Ajustes › Dados e saúde: linha nova Este aparelho, com Treino · Só consulta. A marca é posta à mão, uma vez por aparelho (o app não adivinha pelo tamanho da tela), e mora numa chave própria: importar backup nunca troca a marca. Sem marca, tudo como antes",
+   "Só consulta (o Mac): o card Backup pro vault vira uma linha fechada — 'Este aparelho é só consulta. O backup que vale sai do iPhone.' — com ⬇ Backup pequeno; sem âmbar, sem idade, sem 'só neste navegador'. O resultado do backup (saiu, cancelado, falhou) continua aparecendo embaixo",
+   "Exceção: treino finalizado neste aparelho depois do último import (ou do último backup daqui) reabre o card âmbar 'Falta guardar o backup' com 'N treino(s) feito(s) aqui' e o botão grande; fecha de novo quando o backup sai",
+   "Marca ilegível é tratada como sem marca, e a linha diz 'marca não lida'. O import passa a gravar a hora em que foi feito (na mesma chave, fora do cfg)",
+   "O backup leva o carimbo de origem (origem.marca). O recolher_treino.py não troca templates nem cfg do vault com backup de aparelho só consulta; as sessões seguem a regra de sempre. Backup sem carimbo = como antes",
+   "Histórico, Análise, Importar backup, Apple Health e a tela de fim de treino: iguais nas duas marcas"]},
  {v:"1.30.0",d:"2026-11-14",c:[
    "Análise: a % de gordura vira o número do topo — o cartão abre com a média de 28 dias em letra grande, a palavra (caindo, subindo, parado, indefinida) calculada na própria %, a distância até a meta do plano (cfg.cut.gorduraMeta; sem ela, a tela diz que a meta não veio), a variação desde o início do ciclo com o ruído, os últimos 7 dias e, como contexto, massa gorda e peso. O cartão fica fixo: não segue o período",
    "Período dos gráficos no topo da Análise: 4 sem · 12 sem · Ciclo · 6 m · Tudo (lembrado; a primeira vez abre em Ciclo). Todo gráfico de tempo segue — % de gordura, massa gorda × magra, peso, progressão e os de Mostrar tudo; cartão Gordura, KPIs, grade de aderência e descanso ficam fixos. Em Tudo, cada cartão mantém o corte que já tinha (saúde desde nov/25, VO2 desde jun/24)",
