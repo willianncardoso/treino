@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0b0f14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Treino">
-<link rel="manifest" href='data:application/manifest+json,{"name":"Treino","short_name":"Treino","start_url":".","display":"standalone","background_color":"%230b0f14","theme_color":"%230b0f14","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2322c55e%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22%23fff%22 font-family=%22sans-serif%22%3E%F0%9F%8F%8B%EF%B8%8F%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml"}]}'>
-<title>Treino</title>
+<meta name="apple-mobile-web-app-title" content="Will Treina">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Will Treina","short_name":"Will Treina","start_url":".","display":"standalone","background_color":"%230b0f14","theme_color":"%230b0f14","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%2322c55e%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22%23fff%22 font-family=%22sans-serif%22%3E%F0%9F%8F%8B%EF%B8%8F%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml"}]}'>
+<title>Will Treina</title>
 <style>
 :root{
   --bg:#0b0f14; --surface:#141b24; --surface2:#1c2530; --border:#26313d;
@@ -258,6 +258,18 @@ select.hchip.todos{width:auto;color:#60a5fa}
 body.light select.hchip.todos{color:#1d4ed8}
 .hm-desk{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:20px;align-items:start}
 .hm-desk .hm-col>.card{margin-bottom:14px}
+/* v1.32.0 — P19: card "Com você · fila do Obsidian", só ≥ 900 px, acima das duas colunas */
+.fila-it{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--border)}
+.fila-it .tx{flex:1;min-width:0}
+.fila-it .t1{display:flex;gap:8px;align-items:baseline;font-weight:600;font-size:15px}
+.fila-it .cchip{flex:0 0 auto}
+.fila-it .meta{font-size:12px;color:var(--muted);margin-top:2px}
+.fila-it .rec{font-size:13px;margin-top:4px}
+.fila-it.resp .t1,.fila-it.resp .rec{color:var(--muted)}
+a.fila-bt{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;border-radius:10px;text-decoration:none;font-weight:600;white-space:nowrap}
+a.fila-bt:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.fila-rod{font-size:12px;color:var(--muted);padding-top:10px;border-top:1px solid var(--border)}
+.fila-rod.velha{color:var(--warn-tx)}
 .hm-desk-topo .hm-cta{width:auto;min-width:220px;margin:0 0 0 auto}
 .hm-lista{list-style:none;counter-reset:n;margin:12px 0 0;padding:6px 14px;background:var(--surface2);border-radius:10px}
 .hm-lista li{counter-increment:n;display:flex;justify-content:space-between;gap:10px;padding:7px 0}
@@ -415,7 +427,8 @@ body.light .tr-sec button.az,body.light button.az{color:#1d4ed8}
 /* ============ STORE ============ */
 const K = {tpl:"gymlog_templates_v3", sess:"gymlog_sessions_v1", active:"gymlog_active_v1",
            cfg:"gymlog_cfg_v1", iolog:"gymlog_iolog_v1",
-           aparelho:"gymlog_aparelho_v1"};   // v1.31.0 — P15.1: marca do aparelho, FORA do cfg (o import troca o cfg inteiro)
+           aparelho:"gymlog_aparelho_v1",    // v1.31.0 — P15.1: marca do aparelho, FORA do cfg (o import troca o cfg inteiro)
+           fila:"gymlog_fila_v1"};           // v1.32.0 — P19: foto da fila do Obsidian que veio no consolidado; nunca vai no backup
 const IOLOG_MAX=60;
 
 /* Registro de gravações/leituras. Grava direto no localStorage — nunca chama
@@ -596,6 +609,7 @@ let active    = ensureIds(load(K.active, null));   // retrocompat: sessão salva
 let cfg       = load(K.cfg, {ciclo:"C4", plano:"ABCD", musicUrl:""});
 const MARCAS={treino:"Treino",consulta:"Só consulta"};   // v1.31.0 — P15.1 (aqui: o boot lê a marca antes do resto)
 let aparelho  = aparelhoLer();
+let filaSt    = filaLer();           // v1.32.0 — P19
 
 /* ---------- P7.1 (v1.14.1): espaço sobrando no nome do exercício ----------
    'Kick extension ' e 'Kick extension' são exercícios DIFERENTES pro app: os casamentos
@@ -1071,9 +1085,10 @@ function renderHome(a){
   homeDia=today();
   const h=el("div","row");h.style.alignItems="flex-start";h.style.marginBottom="14px";
   h.innerHTML="<div style='flex:1;min-width:0'><div class='muted'>"+esc(dataExtenso())+"</div>"+
-    "<h1 style='margin:2px 0 0;font-size:26px'>Treino</h1></div>"+
+    "<h1 style='margin:2px 0 0;font-size:26px'>Will Treina</h1></div>"+
     "<span class='pill' style='margin-top:4px'>"+esc(cfg.ciclo)+" · "+esc(cfg.plano)+"</span>";
   a.appendChild(h);
+  if(isDesktop())a.appendChild(filaCardSeguro());   // v1.32.0 — P19: no celular, nada
   /* v1.27.0 — P7.4: no desktop (≥ 900 px) duas colunas — à esquerda o herói largo (lista inteira)
      e Outros treinos em cards com botão; à direita Semana, Saúde e Recentes (4). L e R são `a`
      no celular, então o fluxo de 390 px não muda. */
@@ -2571,6 +2586,122 @@ function feitosAqui(){
   const n=sessions.filter(x=>x&&(+x.finished||+x.started||0)>base).length;
   return {n:n,base:base,ref:ref};
 }
+/* ---------- v1.32.0 — P19: fila do Obsidian no Mac ----------
+   O recolher_treino.py põe no consolidado {fila:{lidaEm, vault, nota, itens:[{id, titulo, data,
+   dono, recomendo, padrao, status}]}} — só os itens "- [ ]" com ^id da nota 📌 Pendências — Treino.
+   O app só mostra e leva ao item (obsidian://open … #^id); responder continua no Obsidian.
+   K.fila = {fila, chegouEm, arquivo, semFila:{em, arquivo, motivo}}
+   · import com fila válida troca a fila; sem fila (ou com fila.erro / fora do formato) mantém a
+     anterior e grava semFila, que a tela mostra com a idade — ausência nunca vira "nada com você";
+   · a chave nunca entra no backup (o backup é {templates, sessions, cfg, origem});
+   · ilegível: o load() já guardou a cópia bruta; a tela diz e nada é sobrescrito sem import.
+   Vault e nota vêm do arquivo: o index.html é público e não sabe onde fica o vault. */
+function filaLer(){
+  const d=load(K.fila,null), f=readFailed(K.fila);
+  if(f)return {ilegivel:f};
+  if(d==null)return {};
+  if(typeof d!=="object"||Array.isArray(d))return {ilegivel:"formato inesperado"};
+  if(d.fila!=null&&filaValida(d.fila).motivo)return {ilegivel:"a fila gravada está fora do formato ("+filaValida(d.fila).motivo+")"};
+  return d;
+}
+/* → {fila} ou {motivo}. fila.erro (o script não leu a nota) é um "não veio" com motivo. */
+function filaValida(x){
+  if(!x||typeof x!=="object"||Array.isArray(x))return {motivo:"não é um objeto"};
+  if(typeof x.erro==="string")return {motivo:x.erro};
+  if(!Array.isArray(x.itens))return {motivo:"sem a lista de itens"};
+  const ruins=x.itens.filter(it=>!it||typeof it!=="object"||!/^[a-z0-9-]+$/.test(String(it.id))||typeof it.titulo!=="string"||!/^(responder|fazer|respondida)$/.test(it.status));
+  if(ruins.length)return {motivo:ruins.length+" item(ns) fora do formato"};
+  return {fila:x};
+}
+/* Novo estado de K.fila depois de um import de backup (d = o arquivo inteiro). */
+function filaDoImport(d,arquivo){
+  const ant=filaSt.ilegivel?{}:filaSt, agora=Date.now();
+  if(d.fila!=null){
+    const v=filaValida(d.fila);
+    if(v.fila)return {fila:v.fila,chegouEm:agora,arquivo:arquivo};
+    return Object.assign({},ant,{semFila:{em:agora,arquivo:arquivo,motivo:v.motivo}});
+  }
+  return Object.assign({},ant,{semFila:{em:agora,arquivo:arquivo}});
+}
+function filaLinhaImport(d){
+  const ant=filaSt.fila&&!filaSt.ilegivel?"fica a lida em "+filaQuando(filaSt.fila.lidaEm):"nenhuma fila neste aparelho";
+  if(d.fila==null)return "Fila do Obsidian: não veio neste arquivo — "+ant;
+  const v=filaValida(d.fila);
+  if(!v.fila)return "Fila do Obsidian: não veio ("+v.motivo+") — "+ant;
+  return "Fila do Obsidian: "+v.fila.itens.length+" item(ns), lida da nota em "+filaQuando(v.fila.lidaEm);
+}
+function filaData(iso){const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(String(iso||""));return m?m:null;}
+function filaQuando(iso){const m=filaData(iso);return m?m[3]+"/"+m[2]+(m[4]?" "+m[4]+":"+m[5]:""):"data desconhecida";}
+function msQuando(ms){const d=new Date(+ms);return isNaN(d)?"data desconhecida":String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function filaUrl(fila,id){
+  if(!fila||!fila.vault||!fila.nota)return null;
+  return "obsidian://open?vault="+encodeURIComponent(fila.vault)+"&file="+encodeURIComponent(fila.nota)+(id?"%23%5E"+id:"")+"&paneType=tab";
+}
+function filaBotao(url,txt,cls){
+  if(!url){const b=el("button","btn-ghost btn-sm","sem link");b.disabled=true;b.title="o arquivo não trouxe o vault e a nota";return b;}
+  const a=el("a","btn-ghost btn-sm fila-bt"+(cls?" "+cls:""),esc(txt));a.href=url;return a;
+}
+function filaCardSeguro(){
+  try{return filaCard();}
+  catch(e){logIO("render-fail","fila",e.message);   // cicatriz nº 2: o card não some calado
+    const c=el("div","card");c.style.borderColor="var(--danger-tx)";
+    c.innerHTML="<b>Com você · fila do Obsidian</b><div class='muted' style='margin-top:4px'>O card não pôde ser desenhado ("+esc(e.message)+"). Nada foi apagado.</div>";return c;}
+}
+function filaCard(){
+  const S=filaSt, c=el("div","card");c.dataset.fila="1";
+  const tit="<h3 style='margin:0'>Com você · fila do Obsidian</h3>";
+  const linha=(txt,cor)=>{c.innerHTML="<div class='row' style='align-items:baseline;flex-wrap:wrap'>"+tit+
+    "<span class='muted' style='font-size:13px"+(cor?";color:"+cor:"")+"'>"+txt+"</span></div>";return c;};
+  if(S.ilegivel){c.style.borderColor="var(--warn-tx)";c.dataset.estado="ilegivel";
+    return linha("a fila gravada não pôde ser lida ("+esc(S.ilegivel)+"); nada foi apagado. Ela volta no próximo consolidado importado.","var(--warn-tx)");}
+  const F=S.fila, sem=S.semFila&&(!S.chegouEm||+S.semFila.em>=+S.chegouEm)?S.semFila:null;
+  const semTxt=sem?"o consolidado de "+esc(msQuando(sem.em).slice(0,5))+" ("+esc(sem.arquivo||"arquivo")+") não trouxe a fila"+(sem.motivo?": "+esc(sem.motivo):""):"";
+  if(!F){c.dataset.estado="naoveio";
+    return linha(sem?semTxt+".":"ainda não chegou neste aparelho. Ela vem no consolidado do recolher_treino.py (Ajustes › Importar).",sem?"var(--warn-tx)":null);}
+  const m=filaData(F.lidaEm), dias=m?daysSince(m[1]+"-"+m[2]+"-"+m[3]):null, velha=dias==null||dias>3;
+  const itens=F.itens.slice().sort((x,y)=>(x.status==="respondida")-(y.status==="respondida"));   // estável: ordem da nota, respondidas no fim
+  const rod=el("div","fila-rod"+(velha||sem?" velha":""));
+  rod.textContent=(sem?msQuando(sem.em).slice(0,5)+": o consolidado "+(sem.arquivo||"")+" não trouxe a fila"+(sem.motivo?" ("+sem.motivo+")":"")+"; esta é a anterior. ":"")+
+    (velha?"Fila de "+(dias==null?"data desconhecida":"há "+dias+" dias")+". ":"")+
+    "Fila lida da nota em "+filaQuando(F.lidaEm)+" · chegou no consolidado importado aqui em "+msQuando(S.chegouEm)+". Resposta dada depois disso não aparece até o próximo import.";
+  rod.dataset.velha=velha?"1":"0";
+  if(!itens.length){c.dataset.estado="vazia";
+    const r=el("div","row");r.style.alignItems="baseline";r.style.flexWrap="wrap";
+    r.innerHTML=tit+"<span class='muted' style='font-size:13px;flex:1'>nada com você na fila de "+esc(filaQuando(F.lidaEm).slice(0,5))+"</span>";
+    r.appendChild(filaBotao(filaUrl(F),"Abrir a fila inteira ↗"));c.appendChild(r);
+    if(velha||sem){rod.style.marginTop="10px";c.appendChild(rod);}
+    return c;}
+  c.dataset.estado=itens.length>6?"cheia":"lista";
+  const n={responder:0,fazer:0,respondida:0};itens.forEach(x=>n[x.status]++);
+  const sub=[n.responder?n.responder+" para responder":"",n.fazer?n.fazer+" para fazer":"",
+    n.respondida?n.respondida+" respondida"+(n.respondida>1?"s":"")+" esperando o Claude":""].filter(Boolean).join(" · ");
+  const hd=el("div","row");hd.style.marginBottom="10px";
+  hd.innerHTML="<div style='flex:1;min-width:0'>"+tit+"<div class='muted' style='font-size:13px'>"+esc(sub)+"</div></div>";
+  hd.appendChild(filaBotao(filaUrl(F),"Abrir a fila inteira ↗"));c.appendChild(hd);
+  itens.slice(0,6).forEach(it=>{
+    const resp=it.status==="respondida";
+    const r=el("div","fila-it"+(resp?" resp":""));r.dataset.id=it.id;r.dataset.status=it.status;
+    const chip=it.status==="responder"?"<span class='cchip w'>Responder</span>":it.status==="fazer"?"<span class='cchip b'>Fazer</span>":"<span class='cchip'>Respondida · esperando o Claude</span>";
+    const d=it.data&&/^\d{4}-\d{2}-\d{2}$/.test(it.data)?it.data:null;
+    const meta=[it.dono||"",d?ddmm(d):"",resp?"sua resposta está na nota":d?idadeTxt(daysSince(d)):""].filter(Boolean).join(" · ");
+    const rec=String(it.recomendo||"").slice(0,160), pad=String(it.padrao||"").slice(0,160);
+    let recH="";
+    if(resp)recH="O Claude processa na próxima sessão e o item sai daqui.";
+    else if(it.status==="responder"){
+      recH=(rec?"Recomendo: "+esc(rec)+"  ":"")+"<span class='muted'>"+(pad==="a recomendação"?"Em branco vale a recomendação.":pad?"Em branco vale: "+esc(pad):"Sem padrão: precisa da sua resposta.")+"</span>";
+    }else if(rec)recH=esc(rec);
+    const tx=el("div","tx","<div class='t1'>"+chip+"<span>"+esc(String(it.titulo).slice(0,90))+"</span></div>"+
+      (meta?"<div class='meta'>"+esc(meta)+"</div>":"")+(recH?"<div class='rec'>"+recH+"</div>":""));
+    r.appendChild(tx);
+    r.appendChild(filaBotao(filaUrl(F,it.id),resp?"Ver na nota ↗":it.status==="responder"?"Responder no Obsidian ↗":"Abrir no Obsidian ↗"));
+    c.appendChild(r);
+  });
+  if(itens.length>6){const r=el("div","fila-it");r.style.justifyContent="flex-end";
+    r.appendChild(filaBotao(filaUrl(F),"mais "+(itens.length-6)+" na fila ↗"));c.appendChild(r);}
+  c.appendChild(rod);
+  return c;
+}
+
 /* Conteúdo real do backup, sem abrir o arquivo: o que a tela promete tem que ser
    o que o export leva. */
 function backupStats(){
@@ -4779,6 +4910,7 @@ function doImport(){
         if(r.ruins)linhas.push("⚠ "+r.ruins+" treino(s) do arquivo estão incompletos");
       }
       if(r.templates!=null)linhas.push("Templates: "+r.templates+" ("+r.exercicios+" exercícios)");
+      if(d.sessions)linhas.push(filaLinhaImport(d));   // v1.32.0 — P19
       /* v1.17.0 — o import substitui `templates`; o que faltar de avulso volta do padrão. Dito
          aqui porque é gravado junto, não acrescentado calado. */
       const faltaAv=d.templates?Object.keys(DEFAULT_TEMPLATES).filter(k=>DEFAULT_TEMPLATES[k].avulso&&!d.templates[k]):[];
@@ -4803,6 +4935,10 @@ function doImport(){
       /* v1.31.0 — P15.1: a hora do import mora na chave do aparelho (o cfg acabou de ser trocado
          pelo do arquivo). Com a marca ilegível não grava, e a tela continua dizendo isso. */
       if(d.sessions&&ok.indexOf("sessions")<0&&!aparelho.ilegivel&&!aparelhoCarimba("importAt"))ok.push("hora do import");
+      /* v1.32.0 — P19: a fila do Obsidian. Fila ilegível + arquivo sem fila = não grava (a tela
+         continua dizendo que não pôde ser lida); com fila nova, troca (o load() já guardou o bruto). */
+      if(d.sessions&&!(filaSt.ilegivel&&d.fila==null)){const nf=filaDoImport(d,f.name);
+        if(save(K.fila,nf))filaSt=nf;else ok.push("fila do Obsidian");}
       if(ok.length){
         logIO("import-write-fail",f.name,"falhou ao gravar: "+ok.join(", "));
         alert("Importado só em parte — falhou ao gravar: "+ok.join(", ")+
@@ -4823,13 +4959,18 @@ function doImport(){
    continua em showMarkdown(), como cópia pra área de transferência. */
 
 /* ============ VERSÃO ============ */
-const APP_VERSION="1.31.0";
-const APP_RELEASED="2026-11-19";
+const APP_VERSION="1.32.0";
+const APP_RELEASED="2026-12-08";
 /* Versionamento semântico MAJOR.MINOR.PATCH
    MAJOR = muda o formato dos dados (backup/restore incompatível)
    MINOR = funcionalidade nova, dados compatíveis
    PATCH = correção sem mudar comportamento                        */
 const APP_CHANGELOG=[
+ {v:"1.32.0",d:"2026-12-08",c:[
+   "Treinar, só no desktop (≥ 900 px): card novo no topo, acima das duas colunas — 'Com você · fila do Obsidian'. Lista os itens abertos da nota 📌 Pendências — Treino que têm marca ^id, na ordem da nota: Responder (com a recomendação e o que vale em branco), Fazer e, em cinza no fim, Respondida · esperando o Claude. Cada item tem quem abriu, a data e há quantos dias",
+   "Cada item tem o botão 'Responder no Obsidian ↗' (ou 'Abrir no Obsidian ↗' / 'Ver na nota ↗'), que abre a nota numa aba nova do Obsidian já no item; no cabeçalho, 'Abrir a fila inteira ↗'. Com mais de 6 itens, mostra 6 e 'mais N na fila ↗'. Responder continua sendo no Obsidian: o app não escreve na nota",
+   "A fila chega dentro do consolidado (chave fila, gerada pelo recolher_treino.py). Import com fila troca a lista; import sem fila mantém a anterior e o card diz que o consolidado não a trouxe. O rodapé diz quando a fila foi lida da nota e quando chegou aqui; com mais de 3 dias, fica âmbar. Fila gravada ilegível: o card diz, e nada é apagado",
+   "A fila não entra no backup; o import mostra no confirm quantos itens vêm (ou que não vêm). No celular nada muda. O nome do app passa a ser Will Treina (título, ícone da tela de início e cabeçalho)"]},
  {v:"1.31.0",d:"2026-11-19",c:[
    "Ajustes › Dados e saúde: linha nova Este aparelho, com Treino · Só consulta. A marca é posta à mão, uma vez por aparelho (o app não adivinha pelo tamanho da tela), e mora numa chave própria: importar backup nunca troca a marca. Sem marca, tudo como antes",
    "Só consulta (o Mac): o card Backup pro vault vira uma linha fechada — 'Este aparelho é só consulta. O backup que vale sai do iPhone.' — com ⬇ Backup pequeno; sem âmbar, sem idade, sem 'só neste navegador'. O resultado do backup (saiu, cancelado, falhou) continua aparecendo embaixo",
