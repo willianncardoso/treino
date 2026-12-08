@@ -148,6 +148,10 @@ textarea{width:100%;background:var(--surface2);border:1px solid var(--border);bo
 .laglbl .lv{font-size:18px;font-weight:750;margin-top:2px}
 .laglbl .lseta{color:var(--muted);font-weight:600}
 @media (max-width:899px){.laglbl.on{flex-direction:column;align-items:flex-start;gap:6px}}
+/* v1.33.0 — P20: rótulo do Cardio × gordura (mesma caixa do Treino × gordura, com uma linha de detalhe por modalidade) */
+.laglbl .ld{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.4}
+.laglbl .lk.cdo{color:#3b82f6}body.light .laglbl .lk.cdo{color:#1d4ed8}
+.laglbl.cdl.on{align-items:flex-start}
 hr{border:none;border-top:1px solid var(--border);margin:14px 0}
 a{color:var(--accent2)}
 /* tema claro */
@@ -4007,8 +4011,11 @@ function renderAnalise(a){
     g.appendChild(avNota(chartCard("Sessões por dia da semana","cDow","todo o histórico · descritivo, sem meta")));
     g.appendChild(cardVolLetra(sess));
     g.appendChild(cardDescanso());});
-  grupo("saude","Saúde (7)","Esforço (FC ≥ "+FC_ESFORCO+") · Passos por mês · Minutos de exercício · Recuperação (FC × HRV) · VO2 Max · Sono · Treino × gordura (14 dias depois) — e os KPIs de VO2, FC, HRV, passos e exercício",corpo=>{
+  grupo("saude","Saúde (7)","Cardio por modalidade × gordura · Passos por mês · Minutos de exercício · Recuperação (FC × HRV) · VO2 Max · Sono · Treino × gordura (14 dias depois) — e os KPIs de VO2, FC, HRV, passos e exercício",corpo=>{
     if(!H){corpo.appendChild(el("div","card","<div class='empty' style='padding:24px 12px'><div class='ic'>📭</div><div>Carregue o <b>apple_health.json</b> (do vault <code>_dados/</code>) pra ver recuperação e atividade. Botão no topo da página ↑</div></div>"));return;}
+    /* v1.33.0 (P20) — o primeiro cartão da Saúde, largura toda, no lugar do Esforço (FC ≥ 145) */
+    {const cc=(H.workouts&&H.workouts.length)?cardCardio(H,J):chartAusente("Cardio por modalidade × gordura","workouts");
+     cc.classList.add("full");cc.style.marginBottom="14px";corpo.appendChild(cc);}
     let kh=(cutC?"":(H.daily.ActiveEnergy_kcal?kpi("Calorias ativas (méd 30d)",nf(avgWin(H.daily.ActiveEnergy_kcal,30)),"kcal/dia"):kpi("Calorias ativas (méd 30d)","—","<b>ActiveEnergy_kcal</b> não veio neste export")))
       +kpi("VO2 Max",r1(latestVal(H.daily.VO2Max||{})&&latestVal(H.daily.VO2Max).v),"")
       +kpi("FC rep (30d)",r1(avgWin(H.daily.RestingHeartRate_bpm,30))+" bpm","")
@@ -4017,9 +4024,6 @@ function renderAnalise(a){
     kh+=H.daily.ExerciseMinutes?kpi("Exercício (méd 30d)",r1(avgWin(H.daily.ExerciseMinutes,30))+" min","por dia"):kpi("Exercício (méd 30d)","—","<b>ExerciseMinutes</b> não veio neste export");
     corpo.appendChild(kRow(kh));
     const grid=el("div","dashgrid");corpo.appendChild(grid);
-    /* P1.8 — o rótulo nomeia FONTE e FILTRO, nunca virtude */
-    const cardioSub="sessões do Apple Watch com FC média ≥ "+FC_ESFORCO+" bpm · exclui deslocamento a pé e de bike";
-    grid.appendChild((H.workouts&&H.workouts.length)?chartCard("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","cCardio",cardioSub):chartAusente("Esforço (min/mês · FC ≥ "+FC_ESFORCO+")","workouts"));
     grid.appendChild(H.daily.Steps?chartCard("Passos (méd/dia por mês)","cSteps","referência 8.000/dia (geral — o plano não tem meta de passos)"):chartAusente("Passos (méd/dia por mês)","Steps"));
     grid.appendChild(H.daily.ExerciseMinutes?chartCard("Minutos de exercício (méd/dia por mês)","cExerc","anéis do Watch"):chartAusente("Minutos de exercício (méd/dia por mês)","ExerciseMinutes"));
     grid.appendChild(chartCard("Recuperação (FC repouso × HRV)","cRec","bpm e ms"));
@@ -4159,6 +4163,109 @@ function lagTexto(P,i){
     (j>=P.labels.length?"<span class='muted'>ainda não chegou</span>":g?nf(g.media,1)+" % · "+g.n+(g.n===1?" leitura":" leituras"):"<span class='muted'>sem leitura nessa semana</span>")+"</div></div>";
 }
 
+/* v1.33.0 (P20, quadro R 141:34 aceito em 08/12) — Cardio por modalidade × gordura, no lugar do Esforço (FC ≥ 145).
+   Modalidade pelo NOME do Apple, sem corte de FC (o corte dizia que a corda quase não existia: das 12 cordas desde
+   17/11, 3 passavam de 145). Corda, bike, escada e qualquer modalidade nova em min/semana, empilhadas; a caminhada
+   numa faixa própria, com escala própria, porque inclui deslocamento e achataria a corda. A % de gordura média de
+   CADA semana fica em cima, nas mesmas semanas: lado a lado, sem defasagem, sem r, sem "efeito". Barras em minutos;
+   kcal, FC média e km/h só no rótulo. Sem linha de meta: se o plano escrever uma, ela entra pelo cfg.
+   Estados: sem `workouts` (aviso do chartAusente); semana sem nenhum registro do Watch = hachurado "sem registro",
+   nunca barra zero (zero só quando houve sessão de outro tipo); semana em andamento/lida pela metade = tracejada com
+   "* até DD/MM"; semana depois do export = vazia, e o rodapé diz "Saúde lida até"; semana sem leitura de gordura =
+   buraco na linha; 1 leitura = ponto vazado; sessão sem FC conta os minutos e o rótulo diz quantas. */
+const CARDIO_NOME={JumpRope:"corda",Cycling:"bike",StairClimbing:"escada",Walking:"caminhada"};
+const CARDIO_FORA={TraditionalStrengthTraining:1,FunctionalStrengthTraining:1};   // musculação: fica no Treino × gordura
+const CARDIO_ORDEM=["JumpRope","Cycling","StairClimbing"];
+/* [tema escuro, tema claro]: as 4 cores passam 3:1 contra o fundo do cartão nos dois temas */
+const CARDIO_COR={JumpRope:["#3b82f6","#2563eb"],Cycling:["#a78bfa","#7c3aed"],StairClimbing:["#2dd4bf","#0f766e"],Walking:["#5f6b78","#7b8794"],_:["#94a3b8","#64748b"]};
+function cardioCor(t){const c=CARDIO_COR[t]||CARDIO_COR._;return document.body.classList.contains("light")?c[1]:c[0];}
+function cardioNome(t){return CARDIO_NOME[t]||String(t||"sem tipo");}
+let cardPlot=null,cardFecha=null;
+function cardCardio(H,J){
+  cardPlot=null;
+  const tit="Cardio por modalidade × gordura";
+  const c=el("div","card");c.style.margin="0";c.classList.add("full");c.dataset.cardio="1";
+  c.innerHTML="<h3 style='margin:0 0 2px'>"+tit+"</h3>"+
+    "<div class='muted' style='font-size:12px;margin-bottom:8px'><span class='so-desk'>passe o mouse numa semana</span><span class='so-cel'>toque numa semana</span>: minutos e gordura da mesma semana</div>";
+  const P=semanasCardio(H,J);
+  if(!P.temW&&!P.temG){const v=el("div","empty","<div data-semleitura='cardio'>Nenhum registro do Watch nem leitura de gordura de "+ddmm(P.ini)+" a "+ddmm(today())+
+      (P.ate?" · Saúde lida até "+ddmm(P.ate):"")+"</div>");v.style.padding="40px 12px";c.appendChild(v);if(J.k!=="tudo")c.appendChild(botaoTudo());return c;}
+  let lg=lgItem(LG_PONTO(COR_GORDA),"% de gordura")+lgItem(LG_VAZIO(COR_GORDA),"1 leitura");
+  P.mods.forEach(t=>{lg+=lgItem(LG_CAIXA(cardioCor(t),cardioCor(t)),esc(cardioNome(t)));});
+  lg+=lgItem(LG_CAIXA(cardioCor("Walking"),cardioCor("Walking")),"caminhada");
+  if(P.parcial>=0)lg+=lgItem(LG_CAIXA("rgba(59,130,246,.25)","#3b82f6",true),"semana em andamento");
+  if(P.status.includes("sem"))lg+=lgItem("width:14px;height:10px;box-sizing:border-box;border:1px solid var(--border);background:repeating-linear-gradient(135deg,var(--muted) 0 1px,transparent 1px 4px)","sem registro do Watch");
+  const lgd=el("div","lg",lg);lgd.dataset.lg="cardio";c.appendChild(lgd);
+  const wrap=el("div");wrap.style.cssText="position:relative;height:"+(isDesktop()?380:340)+"px";
+  const cv=el("canvas");cv.id="cCardMod";cv.tabIndex=0;cv.setAttribute("role","img");cv.setAttribute("aria-label",tit+": setas escolhem a semana");wrap.appendChild(cv);c.appendChild(wrap);
+  const lb=el("div","laglbl cdl");lb.dataset.cardlbl="1";lb.setAttribute("aria-live","polite");c.appendChild(lb);
+  const n=el("div","muted");n.style.cssText="margin-top:8px;font-size:12px";n.dataset.cardRodape="1";
+  const rod=["lado a lado nas mesmas semanas, sem efeito calculado · 1 leitura varia ±0,3 pt"];
+  if(P.parcial>=0)rod.push("* até "+ddmm(P.lim));
+  rod.push(P.ate?"Saúde lida até "+ddmm(P.ate):"Saúde sem data de leitura");
+  if(!P.temBF)rod.push("a chave <b>BodyFatPercentage</b> não veio neste export: só o cardio");
+  if(P.musc)rod.push("musculação ("+P.musc+(P.musc===1?" sessão":" sessões")+") fica no Treino × gordura");
+  if(P.semData)rod.push(P.semData+(P.semData===1?" sessão sem data ficou":" sessões sem data ficaram")+" de fora");
+  if(J.k==="tudo")rod.push("Tudo = desde nov/25");
+  n.innerHTML=rod.join(" · ");c.appendChild(n);
+  cardPlot=P;return c;
+}
+/* acumula uma sessão: minutos; FC média pelos minutos das sessões que têm FC; kcal; km de bike (para km/h) */
+function cardioSoma(o,w){const m=+w.duration_min||0,st=w.stats||{},fc=hrMedia(w);
+  o.n++;o.min+=m;
+  if(fc!=null){o.fcS+=fc*m;o.fcM+=m;}else o.semFC++;
+  const kc=st.ActiveEnergyBurned&&typeof st.ActiveEnergyBurned.sum==="number"?st.ActiveEnergyBurned.sum:null;if(kc!=null){o.kcal+=kc;o.temK=true;}
+  /* km/h só com DistanceCycling (é para julgar a bike): a corda e a caminhada trazem DistanceWalkingRunning de passos, que seria ruído */
+  const d=st.DistanceCycling;if(d&&typeof d.sum==="number"&&m>0){o.km+=d.sum;o.kmM+=m;}}
+function semanasCardio(H,J){
+  const ini=segundaDe(iniDe(J,CORTE_SAUDE)),hoje=today(),fim=segundaDe(hoje);
+  const wks=(H&&H.workouts)||[];
+  let ate=fimExport(H);wks.forEach(w=>{if(w&&w.date&&w.date<=hoje&&(!ate||w.date>ate))ate=w.date;});
+  const lim=ate&&ate<hoje?ate:hoje;
+  const novo=()=>({n:0,min:0,fcS:0,fcM:0,semFC:0,kcal:0,temK:false,km:0,kmM:0});
+  const M={},Wk={},obs={},tipos={};let musc=0,semData=0;
+  wks.forEach(w=>{if(!w)return;if(!w.date){semData++;return;}const s=segundaDe(w.date);if(s<ini||s>fim)return;
+    obs[s]=1;const t=w.type||"sem tipo";
+    if(CARDIO_FORA[t]){musc++;return;}
+    if(t==="Walking"){cardioSoma(Wk[s]=Wk[s]||novo(),w);return;}
+    tipos[t]=1;cardioSoma((M[s]=M[s]||{})[t]=(M[s]||{})[t]||novo(),w);});
+  const mods=CARDIO_ORDEM.filter(t=>tipos[t]).concat(Object.keys(tipos).filter(t=>!CARDIO_ORDEM.includes(t)).sort());
+  const bfR=(H&&H.daily&&H.daily.BodyFatPercentage)||null,G=bfR?mediasPor(bfPct(bfR),segundaDe):{};
+  const labels=[],status=[],gord=[],sem=[],walk=[];let temW=false,temG=false,parcial=-1;
+  for(let w=ini;w<=fim;w=maisDias(w,7)){const i=labels.length;labels.push(w);
+    /* depois do export: vazia · sem nenhuma sessão de nenhum tipo: sem registro · senão: dado (zero vale) */
+    const st=(ate&&w>ate)?"nao":obs[w]?"ok":"sem";status.push(st);
+    if(st==="ok")temW=true;
+    if(st!=="nao"&&w<=lim&&maisDias(w,6)>lim)parcial=i;
+    sem.push(M[w]||{});walk.push(Wk[w]||null);
+    const g=G[w]&&w<=hoje?{media:G[w].media,n:G[w].n}:null;gord.push(g);if(g)temG=true;}
+  const t28=bfR?janelaTend(bfPct(bfR)):null;
+  return {ini:ini,labels:labels,status:status,gord:gord,sem:sem,walk:walk,mods:mods,temW:temW,temG:temG,temBF:!!bfR,
+    parcial:parcial,lim:lim,ate:ate,musc:musc,semData:semData,m28:t28?t28.media:null};
+}
+function cardioDet(o){const p=[o.n+(o.n===1?" sessão":" sessões")];
+  if(o.fcM>0)p.push("FC média "+nf(o.fcS/o.fcM,0));
+  if(o.semFC)p.push("FC: sem dado em "+o.semFC+(o.semFC===1?" sessão":" sessões"));
+  if(o.temK)p.push(nf(o.kcal,0)+" kcal");
+  if(o.kmM>0)p.push(nf(o.km/(o.kmM/60),1)+" km/h");
+  return p.join(" · ");}
+function cardioTexto(P,i){
+  const w=P.labels[i],st=P.status[i],par=i===P.parcial;
+  let L="<div class='lg1'><div class='lk cdo'>CARDIO · semana de "+ddmm(w)+(par?" · até "+ddmm(P.lim):"")+"</div>";
+  if(st==="nao")L+="<div class='lv'><span class='muted'>ainda não veio</span></div><div class='ld'>Saúde lida até "+ddmm(P.ate)+"</div>";
+  else if(st==="sem")L+="<div class='lv'><span class='muted'>sem registro</span></div><div class='ld'>nenhuma sessão do Watch nesta semana, de nenhum tipo</div>";
+  else{const S=P.sem[i],ts=P.mods.filter(t=>S[t]);
+    L+="<div class='lv'>"+(ts.length?ts.map(t=>esc(cardioNome(t))+" "+nf(S[t].min,0)+" min").join(" · "):"0 min <span class='muted' style='font-size:13px;font-weight:500'>· só outras sessões</span>")+"</div>";
+    ts.forEach(t=>{L+="<div class='ld'>"+(ts.length>1?esc(cardioNome(t))+": ":"")+cardioDet(S[t])+"</div>";});
+    const wk=P.walk[i];L+="<div class='ld'>caminhada "+(wk?nf(wk.min,0)+" min · "+cardioDet(wk):"0 min")+" · inclui deslocamento</div>";}
+  L+="</div>";
+  const g=P.gord[i];
+  let R="<div class='lg1'><div class='lk' style='color:var(--warn-tx)'>% DE GORDURA · mesma semana</div><div class='lv'>"+
+    (!P.temBF?"<span class='muted'>não veio neste export</span>":g?nf(g.media,1)+" % · "+g.n+(g.n===1?" leitura":" leituras"):"<span class='muted'>sem leitura nessa semana</span>")+"</div>"+
+    (P.m28!=null?"<div class='ld'>média de 28 d (fixa no topo): "+nf(P.m28,1)+" %</div>":"")+"</div>";
+  return L+R;
+}
+
 /* P6.2 — o pedido original era "os PRs atuais são de fevereiro: 8 exercícios com carga máxima
    de seis meses atrás". O número diz outra coisa: refeito o cálculo, 25 dos 33 exercícios com
    duas ou mais sessões fizeram a ÚLTIMA série já no próprio teto. Não é regressão, é
@@ -4257,12 +4364,8 @@ function cardDescanso(){
   return c;
 }
 
-/* P1.8 — fronteira, não meta. Em 10 meses e 282 sessões não-força, nenhuma caminhada da
-   janela do gráfico chegou a 145 de FC média; acima disso sobram Cycling real,
-   StairClimbing e JumpRope. Zero deslocamento, sem nomear modalidade nenhuma — então não
-   quebra quando ele trocar de aparelho. O número vive AQUI e é interpolado no título: o dia
-   em que o critério deixar de servir, está escrito na tela onde ele olha. */
-const FC_ESFORCO=145;
+/* v1.33.0 (P20) — o FC_ESFORCO (145) saiu com o gráfico Esforço: a modalidade agora vem pelo nome e a FC média
+   é informação no rótulo da semana, não filtro. hrMedia continua: é a FC média de uma sessão do Watch. */
 function hrMedia(w){const s=(w&&w.stats&&w.stats.HeartRate)||null;return s&&typeof s.avg==="number"?s.avg:null;}
 /* Até onde o export foi. Um export de 12/09 desenha setembro como colapso se ninguém disser
    que o mês não acabou. Reaproveitável por qualquer gráfico mensal desta aba. */
@@ -4364,7 +4467,7 @@ function buildCharts(sess0,H,J){
   ];
   const mk=(id,cfg,tip)=>{const cv=document.getElementById(id);if(!cv)return;
     /* v1.30.0 — janela sem dado: o lugar do gráfico diz o período e oferece Tudo, em vez de um eixo vazio */
-    if(!(cfg.data.labels||[]).length){const w=cv.parentElement;const i=iniDe(J,id==="cVO2"?CORTE_VO2:(["cRec","cSleep","cCardio","cSteps","cExerc"].includes(id)?CORTE_SAUDE:null));
+    if(!(cfg.data.labels||[]).length){const w=cv.parentElement;const i=iniDe(J,id==="cVO2"?CORTE_VO2:(["cRec","cSleep","cSteps","cExerc"].includes(id)?CORTE_SAUDE:null));
       const v=el("div","empty","<div data-semleitura='"+id+"'>Nenhum dado de "+(i?ddmm(i):"—")+" a "+ddmm(J.fim)+"</div>");v.style.padding="40px 12px";w.replaceWith(v);
       if(J.k!=="tudo"){const b=botaoTudo();v.appendChild(b);}return;}
     const ch=new Chart(cv.getContext("2d"),cfg);charts.push(ch);
@@ -4389,46 +4492,7 @@ function buildCharts(sess0,H,J){
     const sm=moAvg(H.sleep_hours_by_night||{});const smk=Object.keys(sm).sort().filter(m=>okM(m,CORTE_SAUDE));
     mk("cSleep",{type:"bar",data:{labels:smk,datasets:[{label:"h/noite",data:smk.map(m=>sm[m]),backgroundColor:"rgba(59,130,246,.55)"}]},options:{maintainAspectRatio:false,scales:{y:{title:{display:true,text:"h"}}}}});
 
-    /* P1.8 — ESFORÇO, não "cardio". A lista de tipos saiu inteira. Tipo não separa nada:
-       a bike de agosto também é deslocamento (30/08 a 5,9 km/h, FC 102), e um filtro por
-       modalidade daria 382 min em agosto — acima da meta antiga — aprovando o mês em cima de
-       duas pedaladas até o mercado. Duração separa menos ainda: a faixa de 30–60 min de
-       agosto tem FC média 87. Sobra a FC, que é o que "esforço" quer dizer.
-       O eixo vem dos meses OBSERVADOS (que têm alguma sessão), não dos meses com resultado:
-       junho teve 712 min pelo critério antigo e 0 de esforço, e 0 tem que aparecer. */
-    const cmin={},ccnt={},cobs={};let semFC=0;
-    (H.workouts||[]).forEach(w=>{
-      if(!w.date)return;
-      const y=w.date.slice(0,7);
-      cobs[y]=1;                                     // mês observado, mesmo que nada qualifique
-      const fc=hrMedia(w);
-      if(fc==null){if(okM(y,CORTE_SAUDE))semFC++;return;}   // sem FC não é zero: é contado e dito
-      if(fc<FC_ESFORCO)return;
-      cmin[y]=(cmin[y]||0)+(w.duration_min||0);ccnt[y]=(ccnt[y]||0)+1;});
-    const cmk=Object.keys(cobs).sort().filter(m=>okM(m,CORTE_SAUDE));
-    /* A meta de 216 min saiu e nada entra no lugar. Era goalMin=8*27 com um comentário que
-       inventava a própria justificativa; zero ocorrências de 216 ou de qualquer meta de
-       volume de cardio em todo o vault. E o Ciclo 3 a aposentou de propósito: "bike opcional
-       (sem meta)". A régua vira a própria série — o mês anterior é a referência. Meta nova
-       só quando o plano tiver uma, e aí ela nasce no 🚩 Academia, não aqui. */
-    const ate=exportAte(H), parcial=cmk.length?mesIncompleto(cmk[cmk.length-1],ate):false;
-    mk("cCardio",{data:{labels:cmk,datasets:[
-      {type:"bar",label:"Esforço (min)",data:cmk.map(m=>Math.round(cmin[m]||0)),yAxisID:"y",
-       backgroundColor:cmk.map((m,i)=>(parcial&&i===cmk.length-1)?"rgba(34,197,94,.22)":"rgba(34,197,94,.5)"),
-       borderColor:cmk.map((m,i)=>(parcial&&i===cmk.length-1)?GREEN:"transparent"),
-       borderWidth:cmk.map((m,i)=>(parcial&&i===cmk.length-1)?1:0),borderDash:[4,3]},
-      {type:"line",label:"Sessões",data:cmk.map(m=>ccnt[m]||0),borderColor:BLUE,backgroundColor:BLUE,yAxisID:"y1",tension:.25,borderWidth:2},
-    ]},options:{maintainAspectRatio:false,scales:{y:{position:"left",min:0,title:{display:true,text:"min"}},y1:{position:"right",grid:{drawOnChartArea:false},min:0,title:{display:true,text:"nº"}}}}});
-    /* Os dois estados que um gráfico mensal esconde por padrão: o mês que ainda não acabou
-       (senão o export do dia 12 desenha um colapso) e a sessão sem FC (senão ausência de
-       medida vira ausência de esforço). Nenhum dos dois muda barra nenhuma — ambos falam. */
-    const cnote=[];
-    if(parcial)cnote.push("<b>"+mlabel(cmk[cmk.length-1])+" em curso</b> — export até "+esc(ate.slice(8,10)+"/"+ate.slice(5,7))+", a última barra ainda vai subir");
-    if(semFC)cnote.push(semFC+(semFC===1?" sessão sem":" sessões sem")+" FC registrada ficou de fora — sem medida não dá pra dizer que houve esforço, nem que não houve");
-    if(cnote.length){const cv=document.getElementById("cCardio");
-      if(cv&&cv.parentElement&&cv.parentElement.parentElement){
-        const n=el("div","muted");n.style.marginTop="6px";n.innerHTML=cnote.join("<br>");
-        cv.parentElement.parentElement.appendChild(n);}}
+    /* v1.33.0 (P20) — o Esforço (FC ≥ 145, min/mês) saiu: o lugar dele é o Cardio por modalidade × gordura (cCardMod, no fim). */
 
     // passos (méd/dia por mês)
     if(H.daily.Steps){const stm=moAvg(H.daily.Steps);const stk=Object.keys(stm).sort().filter(m=>okM(m,CORTE_SAUDE));
@@ -4533,7 +4597,75 @@ function buildCharts(sess0,H,J){
         hi=hi==null?L.labels.length-1-L.lagW:Math.max(0,Math.min(L.labels.length-1,hi+(ev.key==="ArrowRight"?1:-1)));fixo=true;pinta();}
       else if(ev.key==="Escape"){hi=null;fixo=false;pinta();}});
     lagFecha=e=>{if(fixo&&!cv.contains(e.target)&&!lb.contains(e.target)){fixo=false;hi=null;pinta();}};
-    if(!window.__lagDoc){window.__lagDoc=1;document.addEventListener("pointerdown",e=>{if(lagFecha)lagFecha(e);},true);}
+    if(!window.__lagDoc){window.__lagDoc=1;document.addEventListener("pointerdown",e=>{if(lagFecha)lagFecha(e);if(cardFecha)cardFecha(e);},true);}
+    pinta();}}
+
+  /* v1.33.0 (P20) — Cardio por modalidade × gordura: três painéis no mesmo eixo de semanas (yG gordura em cima, yC
+     cardio empilhado no meio, yW caminhada embaixo, com escala própria). Mesmo destaque do Treino × gordura: mouse =
+     passa; toque = fixa até tocar de novo ou fora; setas no teclado. Hachurado, tracejado e destaque são desenhados
+     aqui (o Chart.js não tracejaria uma barra empilhada). */
+  if(cardPlot){const P=cardPlot,cv=document.getElementById("cCardMod"),lb=document.querySelector("[data-cardlbl]");
+   if(cv&&lb){
+    const csx=getComputedStyle(document.body),TXc=csx.getPropertyValue("--text").trim()||"#e6edf3",SFc=csx.getPropertyValue("--surface").trim()||"#141b24",MUc=csx.getPropertyValue("--muted").trim()||"#8b97a6";
+    let hi=null,fixo=false;
+    const vazio=i=>P.status[i]!=="ok";
+    const tot=P.labels.map((w,i)=>vazio(i)?0:P.mods.reduce((s,t)=>s+(P.sem[i][t]?P.sem[i][t].min:0),0));
+    const maxC=Math.max(30,Math.max.apply(null,tot)),maxW=Math.max(30,Math.max.apply(null,P.walk.map(o=>o?o.min:0)));
+    const gv=P.gord.filter(Boolean).map(g=>g.media),gmin=gv.length?Math.min.apply(null,gv):0,gmax=gv.length?Math.max.apply(null,gv):1;
+    const alfa=(hex,a)=>{const h=hex.replace("#","");return "rgba("+parseInt(h.slice(0,2),16)+","+parseInt(h.slice(2,4),16)+","+parseInt(h.slice(4,6),16)+","+a+")";};
+    const corBar=(t,i)=>i===P.parcial?alfa(cardioCor(t),.35):cardioCor(t);
+    const ds=P.mods.map(t=>({type:"bar",label:cardioNome(t),yAxisID:"yC",stack:"c",data:P.labels.map((w,i)=>vazio(i)||!P.sem[i][t]?null:Math.round(P.sem[i][t].min)),
+      backgroundColor:P.labels.map((w,i)=>corBar(t,i)),borderColor:SFc,borderWidth:P.mods.length>1?{top:1}:0,maxBarThickness:40,categoryPercentage:.7,barPercentage:1}));
+    /* mesmo nome de pilha que o cardio: a mesma coluna da semana; o Chart.js soma por eixo, então não soma com ele */
+    ds.push({type:"bar",label:"caminhada",yAxisID:"yW",stack:"c",data:P.labels.map((w,i)=>vazio(i)||!P.walk[i]?null:Math.round(P.walk[i].min)),
+      backgroundColor:P.labels.map((w,i)=>corBar("Walking",i)),maxBarThickness:40,categoryPercentage:.7,barPercentage:1});
+    ds.push({type:"line",label:"% de gordura",yAxisID:"yG",data:P.gord.map(g=>g?Math.round(g.media*100)/100:null),borderColor:WARN,borderWidth:2,tension:0,spanGaps:false,
+      backgroundColor:P.gord.map(g=>g&&g.n===1?SFc:WARN),pointBorderColor:WARN,pointBorderWidth:2,pointRadius:4});
+    const larg=ch=>{const x=ch.scales.x;return P.labels.length>1?Math.min(40,(x.getPixelForValue(1)-x.getPixelForValue(0))*.7):40;};
+    const deco={id:"cardDeco",
+     beforeDatasetsDraw(ch){const {ctx,scales:{x,yC,yW}}=ch,bw=larg(ch);ctx.save();
+      /* semana sem nenhum registro do Watch: hachurado nos dois painéis de barra (nunca barra zero) */
+      P.status.forEach((st,i)=>{if(st!=="sem")return;const X=x.getPixelForValue(i)-bw/2;
+        [[yC.top,yC.bottom],[yW.top,yW.bottom]].forEach(([t,b])=>{ctx.save();ctx.beginPath();ctx.rect(X,t,bw,b-t);ctx.clip();ctx.strokeStyle=alfa(MUc.length===7?MUc:"#8b97a6",.35);ctx.lineWidth=1;
+          for(let k=-(b-t);k<bw;k+=6){ctx.beginPath();ctx.moveTo(X+k,b);ctx.lineTo(X+k+(b-t),t);ctx.stroke();}ctx.restore();});});
+      ctx.restore();},
+     afterDatasetsDraw(ch){const {ctx,scales:{x,yG,yC,yW},chartArea:ar}=ch,bw=larg(ch);ctx.save();
+      /* títulos dos painéis */
+      ctx.fillStyle=TXc;ctx.font="600 11px -apple-system,sans-serif";ctx.textAlign="left";
+      ctx.fillText("% de gordura · média da semana",ar.left+4,yG.top+11);
+      ctx.fillText("cardio por modalidade · min/semana",ar.left+4,yC.top+11);
+      ctx.fillStyle=MUc;ctx.font="11px -apple-system,sans-serif";ctx.fillText("caminhada · inclui deslocamento · escala própria",ar.left+4,yW.top+10);
+      /* semana em andamento: contorno tracejado no cardio e na caminhada */
+      const caixa=(i,y,top,base,cor,dash,lw)=>{const X=x.getPixelForValue(i)-bw/2,Y=Math.min(y.getPixelForValue(top),base-3);ctx.setLineDash(dash);ctx.lineWidth=lw;ctx.strokeStyle=cor;ctx.strokeRect(X,Y,bw,base-Y);};
+      if(P.parcial>=0&&!vazio(P.parcial)){const i=P.parcial;caixa(i,yC,tot[i],yC.getPixelForValue(0),"#3b82f6",[3,3],1.5);caixa(i,yW,P.walk[i]?P.walk[i].min:0,yW.getPixelForValue(0),"#3b82f6",[3,3],1.5);}
+      /* semana escolhida: caixa na pilha + tracejado até o ponto de gordura da MESMA semana */
+      if(hi!=null){const X=x.getPixelForValue(hi),b0=yC.getPixelForValue(0),Yt=Math.min(yC.getPixelForValue(tot[hi]),b0-3);
+        caixa(hi,yC,tot[hi],b0,TXc,[],2);
+        const g=P.gord[hi];ctx.setLineDash([3,3]);ctx.lineWidth=1.5;ctx.strokeStyle=MUc;ctx.beginPath();ctx.moveTo(X,Yt);ctx.lineTo(X,g?yG.getPixelForValue(g.media):yG.bottom);ctx.stroke();ctx.setLineDash([]);
+        if(g){const Y2=yG.getPixelForValue(g.media);ctx.beginPath();ctx.arc(X,Y2,6,0,2*Math.PI);ctx.fillStyle=TXc;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=WARN;ctx.stroke();}}
+      ctx.restore();}};
+    const ch=new Chart(cv.getContext("2d"),{data:{labels:P.labels,datasets:ds},options:{maintainAspectRatio:false,animation:false,events:[],plugins:{legend:{display:false}},layout:{padding:{right:8}},
+      scales:{x:{stacked:true,grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:isDesktop()?12:6,
+          font:c2=>c2.index===hi?{weight:"bold"}:{},color:c2=>c2.index===hi?TXc:MUc,
+          callback:function(v){return ddmm(P.labels[v])+(v===P.parcial?"*":"");}}},
+        /* no Chart.js a escala empilhada declarada por último fica em cima: caminhada, cardio, gordura */
+        yW:{type:"linear",position:"left",stack:"card",stackWeight:1.3,offset:true,min:0,max:Math.ceil(maxW*1.45),ticks:{display:false},grid:{display:false}},
+        yC:{type:"linear",position:"left",stack:"card",stackWeight:3,offset:true,stacked:true,min:0,max:Math.ceil(maxC*1.25),ticks:{precision:0,maxTicksLimit:3}},
+        yG:{type:"linear",position:"left",stack:"card",stackWeight:3,offset:true,min:Math.floor((gmin-.3)*10)/10,max:Math.ceil((gmax+.3+(gmax-gmin)*.25)*10)/10,
+          ticks:{maxTicksLimit:3,callback:v=>nf(v,1)}}}},plugins:[deco]});
+    charts.push(ch);
+    const dica="<div class='muted'><span class='so-desk'>passe o mouse numa semana</span><span class='so-cel'>toque numa semana</span> para ver os minutos de cada modalidade e a % de gordura da mesma semana</div>";
+    const pinta=()=>{ch.update("none");lb.innerHTML=hi==null?dica:cardioTexto(P,hi);lb.dataset.hi=hi==null?"":String(hi);lb.classList.toggle("on",hi!=null);};
+    const idx=ev=>{const r=cv.getBoundingClientRect();const i=Math.round(ch.scales.x.getValueForPixel(ev.clientX-r.left));return (i>=0&&i<P.labels.length)?i:null;};
+    cv.addEventListener("pointermove",ev=>{if(ev.pointerType!=="mouse"||fixo)return;const i=idx(ev);if(i!==hi){hi=i;pinta();}});
+    cv.addEventListener("pointerleave",ev=>{if(ev.pointerType!=="mouse"||fixo)return;hi=null;pinta();});
+    cv.addEventListener("pointerdown",ev=>{if(ev.pointerType==="mouse")return;const i=idx(ev);if(i==null)return;
+      if(fixo&&i===hi){fixo=false;hi=null;}else{fixo=true;hi=i;}pinta();});
+    cv.addEventListener("keydown",ev=>{if(ev.key==="ArrowRight"||ev.key==="ArrowLeft"){ev.preventDefault();
+        hi=hi==null?P.labels.length-1:Math.max(0,Math.min(P.labels.length-1,hi+(ev.key==="ArrowRight"?1:-1)));fixo=true;pinta();}
+      else if(ev.key==="Escape"){hi=null;fixo=false;pinta();}});
+    cardFecha=e=>{if(fixo&&!cv.contains(e.target)&&!lb.contains(e.target)){fixo=false;hi=null;pinta();}};
+    if(!window.__lagDoc){window.__lagDoc=1;document.addEventListener("pointerdown",e=>{if(lagFecha)lagFecha(e);if(cardFecha)cardFecha(e);},true);}
     pinta();}}
 
   // progressão + marcador de PR (quando bateu o recorde)
@@ -4959,13 +5091,19 @@ function doImport(){
    continua em showMarkdown(), como cópia pra área de transferência. */
 
 /* ============ VERSÃO ============ */
-const APP_VERSION="1.32.0";
+const APP_VERSION="1.33.0";
 const APP_RELEASED="2026-12-08";
 /* Versionamento semântico MAJOR.MINOR.PATCH
    MAJOR = muda o formato dos dados (backup/restore incompatível)
    MINOR = funcionalidade nova, dados compatíveis
    PATCH = correção sem mudar comportamento                        */
 const APP_CHANGELOG=[
+ {v:"1.33.0",d:"2026-12-08",c:[
+   "Análise › Saúde: o primeiro cartão passa a ser 'Cardio por modalidade × gordura', em largura toda, no celular e no desktop, e segue o período do topo. O gráfico Esforço (FC ≥ 145) saiu: ele deixava de fora quase toda a corda",
+   "Corda, bike, escada e qualquer outra modalidade do Watch entram pelo nome, em minutos por semana, empilhadas. A caminhada fica numa faixa cinza própria embaixo, com escala própria e o aviso 'inclui deslocamento': não soma com o resto. Musculação continua no Treino × gordura",
+   "Em cima, a % de gordura média de cada semana, nas mesmas semanas das barras: lado a lado, sem defasagem e sem efeito calculado. Passar o mouse (ou tocar) numa semana mostra os minutos de cada modalidade, as sessões, a FC média, as kcal e o km/h da bike quando há distância, e a gordura da semana com o número de leituras",
+   "Semana sem nenhum registro do Watch aparece hachurada ('sem registro'), nunca como zero. A semana em andamento fica tracejada, com '* até DD/MM'; semana depois do último export fica vazia, e o rodapé diz até quando a Saúde foi lida. Semana sem leitura de gordura é um buraco na linha; com uma leitura só, o ponto fica vazado. Sessão sem FC conta os minutos, e o rótulo diz quantas ficaram sem FC",
+   "Sem linha de meta: o plano não tem meta de cardio. O veredito do topo (28 × 56 d) não muda. Backup, import e pipeline não mudam"]},
  {v:"1.32.0",d:"2026-12-08",c:[
    "Treinar, só no desktop (≥ 900 px): card novo no topo, acima das duas colunas — 'Com você · fila do Obsidian'. Lista os itens abertos da nota 📌 Pendências — Treino que têm marca ^id, na ordem da nota: Responder (com a recomendação e o que vale em branco), Fazer e, em cinza no fim, Respondida · esperando o Claude. Cada item tem quem abriu, a data e há quantos dias",
    "Cada item tem o botão 'Responder no Obsidian ↗' (ou 'Abrir no Obsidian ↗' / 'Ver na nota ↗'), que abre a nota numa aba nova do Obsidian já no item; no cabeçalho, 'Abrir a fila inteira ↗'. Com mais de 6 itens, mostra 6 e 'mais N na fila ↗'. Responder continua sendo no Obsidian: o app não escreve na nota",
